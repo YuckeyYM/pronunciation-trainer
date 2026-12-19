@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copy reading trainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#0c0d0f);--card:light-dark(#fff,#16181c);--ink:light-dark(#141518,#ecebe6);--mute:light-dark(#5d6068,#9a9da5);--line:light-dark(#dcdcd8,#2a2d33);--red:#e0262f;--redsoft:light-dark(#fde3e4,#3a1416);--ok:light-dark(#127a3e,#4ccb7f);--miss:light-dark(#b3141c,#ff6b70);--pro:#0f1114;--proink:#f3f1ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Noto Sans JP",Inter,sans-serif;line-height:1.15;margin:0}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button,.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff}
+header .wrap{display:flex;align-items:center;gap:14px;padding-block:14px;flex-wrap:wrap}
+.onair{border:2px solid #fff;border-radius:6px;padding:2px 8px;font:800 13px/1.4 Archivo,sans-serif}
+header h1{font-size:clamp(24px,4vw,34px)}
+header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
+.lang{margin-left:auto;display:flex;border:2px solid #fff;border-radius:10px;overflow:hidden}
+.lang button{border:0;border-radius:0;background:transparent;color:#fff;min-width:84px}
+.lang button[aria-pressed=true]{background:#fff;color:var(--red)}
+</style>
+<header><div class="wrap"><span class="onair">ON AIR</span><h1 data-t="title">Copy reading trainer</h1>
+<div class="lang" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
+<p data-t="sub"></p></div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:20px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;flex:1 1 220px}
+.prompter{background:var(--pro);color:var(--proink);border-radius:16px;padding:22px 22px 26px;min-height:320px}
+.ptop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:#a7aab2;margin-bottom:12px}
+.ptop b{color:#fff;font-weight:600}
+.timer{font:800 22px/1 Archivo,sans-serif;color:#fff;display:flex;align-items:center;gap:8px}
+.timer.live{color:var(--red)}
+.timer.live::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#copy{font:500 clamp(22px,3.2vw,31px)/1.6 Inter,"Noto Sans JP",sans-serif}
+#copy.ja{font-family:"Noto Sans JP",sans-serif;line-height:1.9}
+#copy .w{border-radius:4px;padding:0 1px;transition:background .15s,color .15s}
+#copy .s{font-weight:800;text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:3px;text-underline-offset:6px}
+#copy .p{color:var(--red);font-weight:800;padding:0 4px}
+#copy.nomarks .p{display:none}#copy.nomarks .s{font-weight:500;text-decoration:none}
+#copy .w.done{color:#7d818a}
+#copy .w.now{background:var(--red);color:#fff}
+#copy .w.miss{color:#ff6b70;text-decoration:line-through}
+.sample{font-size:13px;color:#8d9099;margin:14px 0 0}
+.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ctrl .go{background:var(--red);color:#fff;border-color:var(--red);flex:1 1 200px}
+.ctrl .go.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opts{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:15px;color:var(--mute)}
+.opts label{display:flex;align-items:center;gap:8px;min-height:44px}
+.opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
+.opts select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 6px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<div class="wrap main">
+<section>
+  <div class="bar">
+    <select id="pick" aria-label="Choose a copy"></select>
+    <button id="ownBtn" data-t="ownBtn"></button>
+  </div>
+  <div class="prompter">
+    <div class="ptop"><span><b id="ctitle"></b> · <span id="cwords"></span> · <span data-t="target"></span> <span id="ctarget"></span></span><span class="timer" id="timer">0:00</span></div>
+    <div id="copy"></div>
+    <p class="sample" id="sampleNote"></p>
+  </div>
+  <div class="ctrl">
+    <button class="go" id="recBtn"></button>
+    <button id="listenBtn"></button>
+    <button id="guideBtn"></button>
+  </div>
+  <div class="opts">
+    <label><input type="checkbox" id="marks" checked> <span data-t="marks"></span></label>
+    <label><span data-t="pace"></span> <select id="pace"></select></label>
+    <label id="srWrap" hidden><input type="checkbox" id="srOn"> <span data-t="sr"></span></label>
+  </div>
+  <p class="note" id="micNote"></p>
+</section>
+
+<style>
+aside h2{font-size:22px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:15px}
+.steps span{width:28px;height:28px;border-radius:50%;background:var(--redsoft);color:var(--red);font:800 14px/28px Archivo,sans-serif;text-align:center}
+.key{font-size:14px;color:var(--mute);margin:12px 0 0}
+.key b{color:var(--red)}
+.tips{margin:0;padding:0;list-style:none;display:grid;gap:12px;font-size:15px}
+.tips b{display:block;font-size:16px}
+.tips li{border-left:3px solid var(--red);padding-left:10px}
+.hist{display:grid;gap:8px;font-size:14px}
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;border-top:1px solid var(--line);padding-top:8px}
+.hrow small{color:var(--mute);grid-column:1/-1}
+.empty{color:var(--mute);font-size:14px;margin:0}
+</style>
+<aside>
+  <div class="card"><h2 data-t="drillH"></h2><ol class="steps" id="steps"></ol><p class="key" id="key"></p></div>
+  <div class="card"><h2 data-t="tipsH"></h2><ul class="tips" id="tips"></ul></div>
+  <div class="card"><h2 data-t="histH"></h2><div class="hist" id="hist"></div></div>
+</aside>
+</div>
+
+<style>
+.res{padding-bottom:28px}
+.res>.card{margin:0}
+.res h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:14px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.fig{border-left:4px solid var(--line);padding:4px 0 4px 12px}
+.fig b{display:block;font:800 34px/1.1 Archivo,sans-serif}
+.fig span{font-size:14px;color:var(--mute)}
+.fig.good{border-color:var(--ok)}.fig.good b{color:var(--ok)}
+.fig.bad{border-color:var(--miss)}.fig.bad b{color:var(--miss)}
+.pitchbox{background:var(--pro);border-radius:12px;padding:12px;margin:4px 0 6px}
+#pitch{display:block;width:100%;height:200px}
+.plegend{font-size:13px;color:var(--mute);margin:0 0 14px}
+.takes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+.takes button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
+.pb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pb .pri{background:var(--red);color:#fff;border-color:var(--red)}
+.heard{font-size:15px;color:var(--mute);margin:14px 0 0}
+.heard q{color:var(--ink)}
+</style>
+<div class="wrap res" id="resWrap" hidden>
+  <div class="card">
+    <h2 id="verdict"></h2>
+    <div class="figs" id="figs"></div>
+    <h3 style="font-size:19px;margin-bottom:6px" data-t="pitchH"></h3>
+    <div class="pitchbox"><canvas id="pitch"></canvas></div>
+    <p class="plegend" data-t="pitchNote"></p>
+    <div class="pb">
+      <button class="pri" id="abBtn" data-t="ab"></button>
+      <button id="playMe" data-t="playMe"></button>
+      <a class="btn" id="saveTake" data-t="save"></a>
+    </div>
+    <div class="takes" id="takes"></div>
+    <p class="heard" id="heard"></p>
+  </div>
+</div>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;width:min(640px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog form{padding:20px;display:grid;gap:12px}
+dialog h3{font-size:22px}
+dialog textarea,dialog input{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px;min-height:44px}
+dialog textarea{min-height:180px}
+dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dialog .pri{background:var(--red);color:#fff;border-color:var(--red)}
+dialog p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+<dialog id="ownDlg"><form id="ownForm">
+  <h3 data-t="ownH"></h3>
+  <p data-t="ownP"></p>
+  <input id="ownTitle" data-tp="ownTitle">
+  <textarea id="ownText" data-tp="ownText"></textarea>
+  <div class="row"><button type="button" id="ownCancel" data-t="cancel"></button><button class="pri" type="submit" data-t="ownGo"></button></div>
+</form></dialog>
+
+<script>
+{
+const COPIES={en:[
+{t:"Markets open higher",x:"Stocks in Tokyo opened *higher* this morning, | led by electronics makers. || The Nikkei average rose nearly *one percent* in early trading, | as investors welcomed a weaker yen. || Exporters gained the most. || Analysts say the rally may be *short-lived*, | with a key interest rate decision due on *Thursday*."},
+{t:"Weekend weather",x:"Get ready for a *cold* weekend. || A strong winter front moves in tonight, | bringing *snow* to the mountains | and gusty winds along the coast. || Temperatures in the city will drop to around *two degrees* by Saturday morning. || If you're heading out, | dress in *layers* | and allow extra time on the roads."},
+{t:"City launches bike share",x:"Getting around town is about to get *easier*. || Starting next month, | the city will roll out *five hundred* shared bicycles | at stations near major train lines. || Riders can unlock a bike with a phone app | for about *one hundred yen* per half hour. || Officials hope the program will *cut traffic* | and encourage people to leave their cars at home."},
+{t:"New AI rules",x:"Lawmakers in Europe have approved *new rules* for artificial intelligence. || The law requires companies to *explain* how their systems make decisions | and bans some uses *outright*, | including certain kinds of facial recognition in public places. || Tech firms say the rules could *slow innovation*. || Supporters say they put *people first*."},
+{t:"Beauty sales rebound",x:"The beauty business is *bouncing back*. || Cosmetics makers report stronger sales this quarter, | driven by *skin care* | and a return of travelers to airport shops. || Demand from *China* remains weak, | but sales in *North America* and *Europe* grew faster than expected. || Industry watchers say *online* channels will shape the next phase of growth."},
+{t:"Tennis upset",x:"It was a night of *surprises* on center court. || The *unseeded* player from Spain | knocked out the world number *two* in straight sets. || She broke serve early in both sets | and never looked back. || After the match, | she told reporters she simply *played her game*. || She faces a former champion in the *quarterfinals* on Wednesday."},
+{t:"Health tip: sleep",x:"Struggling to fall asleep? | You're *not alone*. || Experts say one simple habit can help: | keep the *same wake-up time* every day, | even on weekends. || A steady schedule sets your body clock, | so you feel sleepy at the *right time* at night. || They also suggest putting your phone away | at least *thirty minutes* before bed."}
+],ja:[
+{t:"東京株式市場",x:"けさの東京株式市場は、|*値上がり*して始まりました。||電機メーカーを中心に買い注文が広がり、|日経平均株価は、|一時*1%*近く上昇しています。||外国為替市場で円安が進んだことが、|*追い風*となっています。||ただ、|今週木曜日に金融政策の発表を控えていることから、|*慎重な*見方も出ています。"},
+{t:"週末の天気",x:"この週末は、|*厳しい寒さ*となりそうです。||今夜から強い寒気が流れ込み、|山沿いでは*雪*が降る見込みです。||土曜日の朝の最低気温は、|都心で*2度*まで下がる予想です。||お出かけの際は、|*暖かい服装*でお過ごしください。"},
+{t:"シェアサイクル導入",x:"街の移動が、|*便利に*なりそうです。||市は来月から、|主な駅の周辺に*500台*のシェアサイクルを導入します。||スマートフォンのアプリで鍵を開け、|30分*100円*で利用できます。||市は、|*渋滞の緩和*につなげたいとしています。"},
+{t:"化粧品業界の業績",x:"化粧品業界の業績が、|*回復*してきています。||大手各社の決算では、|*スキンケア*商品が好調で、|空港の免税店の売り上げも戻りつつあります。||*中国*向けは依然として低調ですが、|北米と欧州は予想を*上回る*伸びとなりました。||今後は、|*ネット販売*が成長の鍵を握るとみられます。"},
+{t:"睡眠のコツ",x:"なかなか寝つけない、|という方は*少なくありません*。||専門家は、|*毎朝同じ時間に起きる*ことを勧めています。||休日も起きる時間をそろえると、|体内時計が整い、|夜は*自然に*眠くなるということです。||また、|寝る*30分前*には、|スマートフォンを置くのがよいそうです。"},
+{t:"テニスの番狂わせ",x:"センターコートで、|*大番狂わせ*がありました。||ノーシードのスペインの選手が、|世界ランキング*2位*の選手に、|ストレートで勝ちました。||両セットとも序盤にブレークし、|*流れ*を渡しませんでした。||準々決勝は、|*水曜日*に行われます。"}
+]};
+const T={
+en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitch. Anchors read at about 150–170 words a minute, start each sentence high and let it fall.",ownBtn:"Paste your own",target:"target",marks:"Show pause and stress marks",pace:"Target pace",sr:"Speech check (words)",drillH:"The drill",tipsH:"Pauses and intonation",histH:"Your reads",ownH:"Paste your own copy",ownP:"Paste a news story or your presentation script. Add marks if you like: | short pause, || long pause, *word* for stress.",ownTitle:"Title (optional)",ownText:"Paste text here",cancel:"Cancel",ownGo:"Use this copy",
+ rec:"Record my reading",stopRec:"Stop recording",analyzing:"Analyzing…",listen:"Listen to model",stopModel:"Stop model",guide:"Pace guide",stopGuide:"Stop guide",unit:"words",rate:"wpm",rateLong:"words a minute",
+ pitchH:"Your pitch line",pitchNote:"The red line is your voice going up and down over time; grey bands are pauses. Look for each sentence starting high and falling to a low finish, and a jump back up after each long pause.",
+ ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",
+ paces:[[140,"140 wpm · easy"],[155,"155 wpm · anchor"],[170,"170 wpm · brisk"]],def:155,tol:15,voice:"en-US",
+ sampleN:"Sample copy written for practice — not real news.",ownN:"Your own copy.",mine:"yours",
+ micNote:"Tap Record, allow the microphone, read the copy, then tap Stop. Recordings stay on this device.",micNo:"This browser can't record. Open the page in Safari or Chrome over https.",micDenied:"Microphone access was blocked. Allow it in your browser settings and try again.",
+ vGood:"Right in the anchor zone",vWords:"Good pace — now clean up the words",vFast:"A little fast — let the pauses breathe",vSlow:"A little slow — keep the energy moving",
+ range:"pitch range, semitones",rangeHint:["sounds flat — use more melody","good movement","very lively"],pauses:"pauses longer than 0.3 s",acc:"words heard as written",time:"speaking time",heard:"Heard:",
+ empty:"No reads yet. Your last 20 are kept in this browser.",
+ steps:["Read it silently once. Find the one key word in each sentence.","Listen to the model, or run the pace guide and read along.","Tap Record, read out loud, tap Stop. Check pace, pauses and your pitch line.","Play model, then you. Read again and try to match the shape."],
+ key:"<b>/</b> short pause &nbsp; <b>//</b> full stop, breathe &nbsp; <b style=\"text-decoration:underline\">word</b> stress it",
+ tips:[["Pause where the meaning breaks","Stop fully at every period, take a short breath at commas, and add a tiny pause right before the key word."],["Go down at the end","A statement ends low. Staying flat or going up makes you sound unsure; falling sounds confident."],["Reset your pitch for a new idea","Each sentence starts high and falls. When the story turns — \"Analysts say…\", \"But…\" — stop, then jump back up high."],["Stress one word per sentence","Hit the new information: numbers, names, the change. Don't stress little words like \"the\" or \"of.\""]]},
+ja:{title:"原稿読みトレーナー",sub:"印をつけて、聞いて、録音して、声の高さを見る。アナウンサーの目安は1分間に約300字。文の頭は高く入り、文末に向けて下げます。",ownBtn:"自分の原稿を貼る",target:"目標",marks:"区切りと強調の印を表示",pace:"目標の速さ",sr:"音声チェック（文字）",drillH:"練習の流れ",tipsH:"区切りとイントネーション",histH:"練習の記録",ownH:"自分の原稿を貼る",ownP:"ニュース原稿やプレゼンの原稿を貼ってください。印は任意です：| 短い区切り、|| 長い区切り、*語* 強調。",ownTitle:"タイトル（任意）",ownText:"ここに原稿を貼る",cancel:"キャンセル",ownGo:"この原稿を使う",
+ rec:"録音して読む",stopRec:"録音を止める",analyzing:"解析中…",listen:"手本を聞く",stopModel:"手本を止める",guide:"ペースガイド",stopGuide:"ガイドを止める",unit:"字",rate:"字/分",rateLong:"字／分",
+ pitchH:"声の高さの線",pitchNote:"赤い線は声の高さの動き、灰色の帯は間（ポーズ）です。各文が高く始まって低く終わっているか、長い間のあとで高さが戻っているかを見ましょう。",
+ ab:"手本→自分の順に再生",playMe:"自分の録音を再生",save:"録音を保存",take:"テイク",
+ paces:[[270,"270字/分・ゆっくり"],[300,"300字/分・アナウンサー"],[340,"340字/分・速め"]],def:300,tol:25,voice:"ja-JP",
+ sampleN:"練習用に書いたサンプル原稿です。実際のニュースではありません。",ownN:"自分の原稿",mine:"自分",
+ micNote:"「録音して読む」を押し、マイクを許可して原稿を読み、「録音を止める」を押します。録音はこの端末の中だけに残ります。",micNo:"このブラウザでは録音できません。https で Safari か Chrome から開いてください。",micDenied:"マイクが許可されていません。ブラウザの設定で許可してから、もう一度どうぞ。",
+ vGood:"アナウンサーの速さです",vWords:"速さは良好。次は読み間違いを減らしましょう",vFast:"少し速めです。区切りで間を取りましょう",vSlow:"少しゆっくりです。テンポよく進みましょう",
+ range:"声の高さの幅（半音）",rangeHint:["平板ぎみ。もう少し抑揚を","ほどよい抑揚","とても豊かな抑揚"],pauses:"0.3秒以上の間",acc:"原稿どおりに聞き取れた割合（目安）",time:"話していた時間",heard:"聞き取り：",
+ empty:"まだ記録がありません。直近20回分をこのブラウザに残します。",
+ steps:["まず黙読して、一番伝えたい語を各文で1つ見つける。","手本を聞くか、ペースガイドに合わせて読む。","「録音して読む」で読み、止める。速さ・間・声の高さの線を確認。","手本→自分の順に聞き比べ、同じ形を目指してもう一度。"],
+ key:"<b>/</b> 短い区切り &nbsp; <b>//</b> 文の終わり・息つぎ &nbsp; <b style=\"text-decoration:underline\">語</b> 強調",
+ tips:[["意味のまとまりで区切る","句点でしっかり止め、読点で軽く息をつぎ、伝えたい語の直前にほんの少し間を置きます。"],["高く入って、低く終わる","文の頭は高めに入り、文末に向けて自然に下げます。新しい話題（「ただ」「また」）では一度止まって高さを戻します。"],["語尾は下げて短く","「〜ました」を上げたり伸ばしたりしないこと。すっと下げて切ると落ち着いて聞こえます。"],["強調は名詞と数字に","助詞（は・が・を）を強く読まないこと。数字・固有名詞・変化を表す語を少し高く、ゆっくり読みます。"]]}};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lang="en";try{if(localStorage.getItem("copyTrainer.lang")==="ja")lang="ja"}catch(e){}
+const copies={en:COPIES.en.map(c=>({...c,sample:true})),ja:COPIES.ja.map(c=>({...c,sample:true}))},curBy={en:0,ja:0};
+let units=[],guideId=null,recording=false,mr=null,stream=null,chunks=[],t0=0,timerId=null,takes=[],sel=-1,sr=null,srText="",srPartial="",speaking=false;
+const L=()=>T[lang],list=()=>copies[lang],cc=()=>list()[curBy[lang]];
+const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const PUNC=/[\s、。，．,.!?！？「」『』（）()・…—\-]/g;
+const ulen=w=>lang==="ja"?w.normalize("NFKC").replace(PUNC,"").length:1;
+
+function parseEN(x){const out=[];x.trim().split(/\s+/).forEach(tok=>{if(tok==="||"||tok==="//")out.push({p:2});else if(tok==="|"||tok==="/")out.push({p:1});else{const m=tok.match(/^([^*]*)\*(.+)\*([^*]*)$/);out.push(m?{w:m[1]+m[2]+m[3],s:1}:{w:tok.replace(/\*/g,"")})}});return out}
+function parseJA(x){const out=[];x.replace(/\s+/g,"").split(/(\|\||\/\/|\||\*[^*]+\*)/).forEach(seg=>{if(!seg)return;if(seg==="||"||seg==="//")out.push({p:2});else if(seg==="|")out.push({p:1});else if(/^\*.+\*$/.test(seg))out.push({w:seg.slice(1,-1),s:1});else seg.split(/(?<=[、。！？])/).forEach(s=>s&&out.push({w:s}))});return out}
+const parse=x=>lang==="ja"?parseJA(x):parseEN(x);
+const plain=x=>parse(x).filter(t=>t.w).map(t=>t.w).join(lang==="ja"?"":" ");
+const count=()=>units.reduce((a,w)=>a+ulen(w),0);
+
+function applyText(){const t=L();document.documentElement.lang=lang;
+ document.querySelectorAll("[data-t]").forEach(e=>{if(t[e.dataset.t]!=null)e.textContent=t[e.dataset.t]});
+ document.querySelectorAll("[data-tp]").forEach(e=>e.placeholder=t[e.dataset.tp]);
+ $("lEn").setAttribute("aria-pressed",lang==="en");$("lJa").setAttribute("aria-pressed",lang==="ja");
+ $("pace").innerHTML=t.paces.map(([v,l])=>`<option value="${v}"${v===t.def?" selected":""}>${l}</option>`).join("");
+ $("steps").innerHTML=t.steps.map((s,i)=>`<li><span>${i+1}</span><div>${s}</div></li>`).join("");
+ $("key").innerHTML=t.key;
+ $("tips").innerHTML=t.tips.map(([h,p])=>`<li><b>${h}</b>${p}</li>`).join("");
+ $("recBtn").textContent=recording?t.stopRec:t.rec;$("guideBtn").textContent=t.guide;$("listenBtn").textContent=t.listen;
+ $("micNote").textContent=canRec()?t.micNote:t.micNo;
+ $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;takes=[];sel=-1;fillPick();render();drawHist()}
+function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];let h="";
+ toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}">${esc(t.w)}</span>${sp}`;units.push(t.w)}});
+ $("copy").innerHTML=h;$("ctitle").textContent=c.t;const n=count();$("cwords").textContent=`${n} ${L().unit}`;
+ $("ctarget").textContent=fmt(Math.round(n/+$("pace").value*60));
+ $("sampleNote").textContent=c.sample?L().sampleN:L().ownN;$("timer").textContent="0:00"}
+function fillPick(){$("pick").innerHTML=list().map((c,i)=>`<option value="${i}">${esc(c.t)}${c.sample?"":" · "+L().mine}</option>`).join("");$("pick").value=curBy[lang]}
+
+// model voice (device speech)
+function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-").startsWith(L().voice.slice(0,2)));
+ return vs.find(v=>v.lang.replace("_","-")===L().voice&&/enhanced|premium|siri|google|samantha|kyoko|otoya/i.test(v.name))||vs.find(v=>v.lang.replace("_","-")===L().voice)||vs[0]}
+function speakModel(onEnd){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();
+ const lines=cc().x.split(/\s*(?:\|\||\/\/)\s*/).map(plain).filter(Boolean),v=pickVoice(),rate=+$("pace").value/L().def;
+ speaking=true;$("listenBtn").textContent=L().stopModel;
+ lines.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);u.lang=L().voice;if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,rate));
+  if(i===lines.length-1)u.onend=()=>{speaking=false;$("listenBtn").textContent=L().listen;onEnd&&onEnd()};speechSynthesis.speak(u)})}
+function stopModel(){speechSynthesis.cancel();speaking=false;$("listenBtn").textContent=L().listen}
+$("listenBtn").onclick=()=>speaking?stopModel():speakModel();
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{};else $("listenBtn").hidden=true;
+
+// pace guide
+function stopGuide(){clearTimeout(guideId);guideId=null;$("guideBtn").textContent=L().guide}
+function runGuide(){const per=60000/+$("pace").value,toks=parse(cc().x),spans=[...document.querySelectorAll("#copy .w")];let k=0,wi=0;
+ spans.forEach(s=>s.classList.remove("done","now","miss"));
+ const step=()=>{if(k>=toks.length){spans.forEach(s=>s.classList.replace("now","done"));stopGuide();return}
+  const t=toks[k++];if(t.p){guideId=setTimeout(step,t.p===2?650:280);return}
+  if(wi>0)spans[wi-1].classList.replace("now","done");spans[wi].classList.add("now");spans[wi].scrollIntoView({block:"nearest",behavior:"smooth"});wi++;guideId=setTimeout(step,per*ulen(t.w))};
+ step()}
+$("guideBtn").onclick=()=>{if(guideId){stopGuide();document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("done","now"));return}$("guideBtn").textContent=L().stopGuide;runGuide()};
+
+// recording
+const canRec=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR)$("srWrap").hidden=false;
+$("recBtn").onclick=async()=>{if(recording){stopRec();return}
+ if(!canRec()){$("micNote").textContent=L().micNo;return}
+ stopModel();
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){$("micNote").textContent=L().micDenied;return}
+ const mime=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
+ mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=finish;mr.start();
+ srText="";srPartial="";if(SR&&$("srOn").checked){try{sr=new SR();sr.lang=L().voice;sr.continuous=true;sr.interimResults=true;
+  sr.onresult=e=>{let fin="",tmp="";for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+(lang==="ja"?"":" ");else tmp+=r[0].transcript}srText=fin;srPartial=tmp};sr.onerror=()=>{};sr.start()}catch(e){sr=null}}
+ recording=true;t0=performance.now();$("timer").classList.add("live");$("recBtn").textContent=L().stopRec;$("recBtn").classList.add("stop");$("resWrap").hidden=true;
+ document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("done","now","miss"));
+ timerId=setInterval(()=>{$("timer").textContent=fmt((performance.now()-t0)/1000)},250)};
+function stopRec(){recording=false;clearInterval(timerId);stopGuide();$("timer").classList.remove("live");$("recBtn").textContent=L().analyzing;$("recBtn").disabled=true;$("recBtn").classList.remove("stop");
+ if(sr)try{sr.stop()}catch(e){}
+ try{mr.stop()}catch(e){finish()}stream&&stream.getTracks().forEach(t=>t.stop())}
+async function finish(){const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/mp4"});let a=null;
+ try{a=await analyze(blob)}catch(e){a=null}
+ await new Promise(r=>setTimeout(r,300));
+ const said=(srText+(srPartial||"")).trim(),cmp=said?compare(said):null;
+ const dur=a&&a.speak>1?a.speak:(performance.now()-t0)/1000,rate=Math.round(count()/dur*60);
+ const take={n:takes.length+1,blob,url:URL.createObjectURL(blob),ext:/webm/.test(blob.type)?"webm":"m4a",a,rate,dur,said,cmp};
+ takes.push(take);sel=takes.length-1;
+ $("recBtn").disabled=false;$("recBtn").textContent=L().rec;showTake();
+ saveHist({lang,t:cc().t,r:rate,u:L().rate,st:a?a.range:null,acc:cmp?cmp.acc:null,d:new Date().toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})})}
+
+// pitch analysis
+async function analyze(blob){const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
+ const audio=await new Promise((res,rej)=>blob.arrayBuffer().then(b=>{const p=ac.decodeAudioData(b,res,rej);if(p&&p.then)p.then(res,rej)}));
+ ac.close&&ac.close();
+ const SRATE=22050,off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.max(1,Math.ceil(audio.duration*SRATE)),SRATE);
+ const src=off.createBufferSource();src.buffer=audio;src.connect(off.destination);src.start(0);
+ const r=await new Promise(res=>{const p=off.startRendering();if(p&&p.then)p.then(res);else off.oncomplete=e=>res(e.renderedBuffer)});
+ const raw=r.getChannelData(0),sr=SRATE/2,x=new Float32Array(Math.floor(raw.length/2));for(let i=0;i<x.length;i++)x[i]=(raw[2*i]+raw[2*i+1])/2;
+ const hop=Math.round(sr*.02),win=512,minL=Math.floor(sr/400),maxL=Math.ceil(sr/70),nF=Math.max(0,Math.floor((x.length-win-maxL)/hop));
+ const rms=new Float32Array(nF);for(let f=0;f<nF;f++){let s=0;const o=f*hop;for(let i=0;i<win;i++)s+=x[o+i]*x[o+i];rms[f]=Math.sqrt(s/win)}
+ const sorted=[...rms].sort((a,b)=>a-b),floor=sorted[Math.floor(nF*.15)]||0,peak=sorted[Math.floor(nF*.98)]||0,thr=Math.max(floor*2.5,peak*.08);
+ const f0=new Float32Array(nF);
+ for(let f=0;f<nF;f++){if(rms[f]<thr)continue;const o=f*hop;let e0=0;for(let i=0;i<win;i++)e0+=x[o+i]*x[o+i];let best=0,bl=0;const c=new Float32Array(maxL+2);
+  for(let l=minL;l<=maxL+1;l++){let s=0,e1=0;for(let i=0;i<win;i++){const b=x[o+i+l];s+=x[o+i]*b;e1+=b*b}c[l]=s/Math.sqrt(e0*e1+1e-12)}
+  for(let l=minL;l<=maxL;l++)if(c[l]>best&&c[l]>=c[l-1]&&c[l]>=c[l+1]){best=c[l];bl=l}
+  if(best>.55){let l2=bl;for(let l=minL;l<bl;l++)if(c[l]>best*.9&&c[l]>=c[l-1]&&c[l]>=c[l+1]){l2=l;break}
+   const a=c[l2-1],b=c[l2],d=c[l2+1],sh=(a-d)/(2*(a-2*b+d)||1);f0[f]=sr/(l2+(isFinite(sh)?Math.max(-1,Math.min(1,sh)):0))}}
+ const sm=new Float32Array(nF);for(let f=0;f<nF;f++){if(!f0[f])continue;const w=[];for(let k=-2;k<=2;k++)if(f0[f+k])w.push(f0[f+k]);w.sort((a,b)=>a-b);sm[f]=w[w.length>>1]}
+ const voiced=[];for(let f=0;f<nF;f++)if(sm[f])voiced.push(sm[f]);
+ const speechIdx=[];for(let f=0;f<nF;f++)if(rms[f]>=thr)speechIdx.push(f);
+ const first=speechIdx[0]??0,lastF=speechIdx[speechIdx.length-1]??0;
+ const pauses=[];let run=0;for(let f=first;f<=lastF;f++){if(rms[f]<thr)run++;else{if(run>=15)pauses.push([(f-run)*.02,f*.02]);run=0}}
+ let med=0,range=0;if(voiced.length>10){const v=[...voiced].sort((a,b)=>a-b);med=v[v.length>>1];const st=v.map(h=>12*Math.log2(h/med));range=Math.round((st[Math.floor(st.length*.9)]-st[Math.floor(st.length*.1)])*10)/10}
+ return{f0:sm,hop:.02,med,range,pauses,speak:(lastF-first)*.02,start:first*.02,end:lastF*.02,dur:nF*.02}}
+
+function drawPitch(a){const cv=$("pitch"),W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+ if(!a||!a.med){g.fillStyle="#8d9099";g.font="14px Inter,sans-serif";g.fillText("—",10,24);return}
+ const t0=Math.max(0,a.start-.3),t1=Math.min(a.dur,a.end+.3),X=t=>(t-t0)/(t1-t0)*W,Y=st=>H/2-st*(H/2-14)/9;
+ g.fillStyle="rgba(255,255,255,.08)";a.pauses.forEach(([s,e])=>g.fillRect(X(s),0,X(e)-X(s),H));
+ g.strokeStyle="rgba(255,255,255,.15)";g.setLineDash([3,5]);g.beginPath();g.moveTo(0,H/2);g.lineTo(W,H/2);g.stroke();g.setLineDash([]);
+ g.fillStyle="#8d9099";g.font="12px Inter,sans-serif";g.fillText(lang==="ja"?"高":"high",6,14);g.fillText(lang==="ja"?"低":"low",6,H-6);
+ g.strokeStyle="#ff3b44";g.lineWidth=3;g.lineCap="round";g.lineJoin="round";g.beginPath();let pen=false;
+ for(let f=0;f<a.f0.length;f++){const t=f*a.hop;if(t<t0||t>t1){pen=false;continue}const h=a.f0[f];if(!h){pen=false;continue}
+  const st=Math.max(-9,Math.min(9,12*Math.log2(h/a.med)));if(pen)g.lineTo(X(t),Y(st));else{g.moveTo(X(t),Y(st));pen=true}}
+ g.stroke()}
+let ro=new ResizeObserver(()=>{if(sel>=0&&!$("resWrap").hidden)drawPitch(takes[sel].a)});ro.observe($("pitch"));
+
+function showTake(){const k=takes[sel],t=L(),tgt=+$("pace").value,a=k.a;
+ document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("miss"));
+ if(k.cmp)k.cmp.miss.forEach(i=>document.querySelector(`#copy .w[data-i="${i}"]`)?.classList.add("miss"));
+ const ok=Math.abs(k.rate-tgt)<=t.tol;
+ $("verdict").textContent=ok?(k.cmp&&k.cmp.acc<90?t.vWords:t.vGood):k.rate>tgt?t.vFast:t.vSlow;
+ const rg=a?a.range:0,ri=rg<5?0:rg<12?1:2;
+ $("figs").innerHTML=`<div class="fig ${ok?"good":"bad"}"><b>${k.rate}</b><span>${t.rateLong} · ${t.target} ${tgt}</span></div>`+
+  (a&&a.med?`<div class="fig ${ri===0?"bad":"good"}"><b>${rg}</b><span>${t.range} · ${t.rangeHint[ri]}</span></div><div class="fig"><b>${a.pauses.length}</b><span>${t.pauses}</span></div>`:"")+
+  `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.cmp?`<div class="fig ${k.cmp.acc>=95?"good":k.cmp.acc<85?"bad":""}"><b>${k.cmp.acc}%</b><span>${t.acc}</span></div>`:"");
+ $("heard").innerHTML=k.said?`${t.heard} <q>${esc(k.said)}</q>`:"";
+ const sv=$("saveTake");sv.href=k.url;sv.download=`copy-take-${k.n}.${k.ext}`;
+ $("takes").innerHTML=takes.length>1?takes.map((x,i)=>`<button data-k="${i}" aria-pressed="${i===sel}">${t.take} ${x.n} · ${x.rate} ${t.rate}</button>`).join(""):"";
+ $("resWrap").hidden=false;drawPitch(a);$("resWrap").scrollIntoView({behavior:"smooth",block:"start"})}
+$("takes").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.k;showTake()};
+const player=new Audio();
+$("playMe").onclick=()=>{if(sel<0)return;stopModel();player.src=takes[sel].url;player.play().catch(()=>{})};
+$("abBtn").onclick=()=>{if(sel<0)return;player.pause();const u=takes[sel].url;speakModel(()=>setTimeout(()=>{player.src=u;player.play().catch(()=>{})},600))};
+
+// word compare
+const ONES="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "),TENS="  twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+function n2w(n){if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");if(n<1000)return ONES[Math.floor(n/100)]+" hundred"+(n%100?" "+n2w(n%100):"");if(n<1e6)return n2w(Math.floor(n/1000))+" thousand"+(n%1000?" "+n2w(n%1000):"");return String(n)}
+const normEN=s=>s.toLowerCase().replace(/%/g," percent").replace(/[’']/g,"").replace(/-/g," ").replace(/\d+/g,d=>" "+n2w(+d)+" ").replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
+const normJA=s=>[...s.normalize("NFKC").replace(PUNC,"")];
+function compare(said){const norm=lang==="ja"?normJA:normEN,ref=[];units.forEach((w,i)=>norm(w).forEach(p=>ref.push({p,i})));const hyp=norm(said);
+ const n=ref.length,m=hyp.length,M=Array.from({length:n+1},()=>new Uint16Array(m+1));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)M[i][j]=ref[i].p===hyp[j]?M[i+1][j+1]+1:Math.max(M[i+1][j],M[i][j+1]);
+ const hit=new Set();let i=0,j=0;while(i<n&&j<m){if(ref[i].p===hyp[j]){hit.add(i);i++;j++}else if(M[i+1][j]>=M[i][j+1])i++;else j++}
+ const tot={},got={};ref.forEach((r,k)=>{tot[r.i]=(tot[r.i]||0)+1;if(hit.has(k))got[r.i]=(got[r.i]||0)+1});
+ return{acc:n?Math.round(hit.size/n*100):0,miss:Object.keys(tot).map(Number).filter(u=>lang==="ja"?(got[u]||0)/tot[u]<.6:!got[u])}}
+
+// history
+const HK="copyTrainerRec.v1";
+function getHist(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
+function saveHist(r){const h=[r,...getHist()].slice(0,40);try{localStorage.setItem(HK,JSON.stringify(h))}catch(e){}drawHist()}
+function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);
+ $("hist").innerHTML=h.length?h.map(r=>`<div class="hrow"><span>${esc(r.t)}</span><b>${esc(r.r)} ${esc(r.u)}${r.st!=null?" · "+esc(r.st)+(lang==="ja"?"半音":" st"):""}${r.acc!=null?" · "+esc(r.acc)+"%":""}</b><small>${esc(r.d)}</small></div>`).join(""):`<p class="empty">${L().empty}</p>`}
+
+// controls
+function setLang(l){if(l===lang||recording)return;stopGuide();stopModel();lang=l;try{localStorage.setItem("copyTrainer.lang",l)}catch(e){}applyText()}
+$("lEn").onclick=()=>setLang("en");$("lJa").onclick=()=>setLang("ja");
+$("pick").onchange=e=>{curBy[lang]=+e.target.value;stopGuide();stopModel();takes=[];sel=-1;render();$("resWrap").hidden=true};
+$("pace").onchange=()=>render();
+$("marks").onchange=e=>$("copy").classList.toggle("nomarks",!e.target.checked);
+$("ownBtn").onclick=()=>$("ownDlg").showModal();$("ownCancel").onclick=()=>$("ownDlg").close();
+$("ownForm").onsubmit=e=>{e.preventDefault();const x=$("ownText").value.trim();if(!x)return;list().push({t:$("ownTitle").value.trim()||(lang==="ja"?"自分の原稿":"My copy"),x});curBy[lang]=list().length-1;fillPick();render();$("ownDlg").close();$("ownForm").reset()};
+
+applyText();
+}
+</script>
+</body>
+</html>
