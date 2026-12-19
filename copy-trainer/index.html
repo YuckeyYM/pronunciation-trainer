@@ -224,7 +224,7 @@ const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const PUNC=/[\s、。，．,.!?！？「」『』（）()・…—\-]/g;
 const ulen=w=>lang==="ja"?w.normalize("NFKC").replace(PUNC,"").length:1;
 
-function parseEN(x){const out=[];x.trim().split(/\s+/).forEach(tok=>{if(tok==="||"||tok==="//")out.push({p:2});else if(tok==="|"||tok==="/")out.push({p:1});else{const m=tok.match(/^([^*]*)\*(.+)\*([^*]*)$/);out.push(m?{w:m[1]+m[2]+m[3],s:1}:{w:tok.replace(/\*/g,"")})}});return out}
+function parseEN(x){const out=[];x.replace(/\*([^*|]+)\*/g,(m,s)=>s.trim().split(/\s+/).map(w=>w&&`*${w}*`).join(" ")).trim().split(/\s+/).forEach(tok=>{if(tok==="||"||tok==="//")out.push({p:2});else if(tok==="|"||tok==="/")out.push({p:1});else{const m=tok.match(/^([^*]*)\*(.+)\*([^*]*)$/);out.push(m?{w:m[1]+m[2]+m[3],s:1}:{w:tok.replace(/\*/g,"")})}});return out}
 function parseJA(x){const out=[];x.replace(/\s+/g,"").split(/(\|\||\/\/|\||\*[^*]+\*)/).forEach(seg=>{if(!seg)return;if(seg==="||"||seg==="//")out.push({p:2});else if(seg==="|")out.push({p:1});else if(/^\*.+\*$/.test(seg))out.push({w:seg.slice(1,-1),s:1});else seg.split(/(?<=[、。！？])/).forEach(s=>s&&out.push({w:s}))});return out}
 const parse=x=>lang==="ja"?parseJA(x):parseEN(x);
 const plain=x=>parse(x).filter(t=>t.w).map(t=>t.w).join(lang==="ja"?"":" ");
