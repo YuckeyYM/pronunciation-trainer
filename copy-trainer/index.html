@@ -130,6 +130,7 @@ aside h2{font-size:22px;margin-bottom:10px}
 .takes button[aria-pressed=true]{border-color:var(--red);color:var(--red)}
 .pb{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pb .pri{background:var(--red);color:#fff;border-color:var(--red)}
+#player{display:block;width:100%;margin-top:12px}
 .heard{font-size:15px;color:var(--mute);margin:14px 0 0}
 .heard q{color:var(--ink)}
 </style>
@@ -145,6 +146,9 @@ aside h2{font-size:22px;margin-bottom:10px}
       <button id="playMe" data-t="playMe"></button>
       <a class="btn" id="saveTake" data-t="save"></a>
     </div>
+    <audio id="player" controls playsinline preload="auto"></audio>
+    <p class="note" id="playNote" role="status"></p>
+    <p class="note" data-t="playHint"></p>
     <div class="takes" id="takes"></div>
     <p class="heard" id="heard"></p>
   </div>
@@ -191,7 +195,7 @@ const T={
 en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitch. Anchors read at about 150–170 words a minute, start each sentence high and let it fall.",ownBtn:"Paste your own",target:"target",marks:"Show pause and stress marks",pace:"Target pace",sr:"Speech check (words)",drillH:"The drill",tipsH:"Pauses and intonation",histH:"Your reads",ownH:"Paste your own copy",ownP:"Paste a news story or your presentation script. Add marks if you like: | short pause, || long pause, *word* for stress.",ownTitle:"Title (optional)",ownText:"Paste text here",cancel:"Cancel",ownGo:"Use this copy",
  rec:"Record my reading",stopRec:"Stop recording",analyzing:"Analyzing…",listen:"Listen to model",stopModel:"Stop model",guide:"Pace guide",stopGuide:"Stop guide",unit:"words",rate:"wpm",rateLong:"words a minute",
  pitchH:"Your pitch line",pitchNote:"The red line is your voice going up and down over time; grey bands are pauses. Look for each sentence starting high and falling to a low finish, and a jump back up after each long pause.",
- ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",
+ ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",playHint:"No sound? Turn off silent mode and turn the volume up.",nowModel:"Playing the model…",nowMe:"Playing your take…",noModel:"The model voice didn't start on this device. Playing your take only.",noAudio:"Nothing was recorded. Please record again.",playErr:"Couldn't play your take. Try the play button on the player above.",
  paces:[[140,"140 wpm · easy"],[155,"155 wpm · anchor"],[170,"170 wpm · brisk"]],def:155,tol:15,voice:"en-US",
  sampleN:"Sample copy written for practice — not real news.",ownN:"Your own copy.",mine:"yours",
  micNote:"Tap Record, allow the microphone, read the copy, then tap Stop. Recordings stay on this device.",micNo:"This browser can't record. Open the page in Safari or Chrome over https.",micDenied:"Microphone access was blocked. Allow it in your browser settings and try again.",
@@ -204,7 +208,7 @@ en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitc
 ja:{title:"原稿読みトレーナー",sub:"印をつけて、聞いて、録音して、声の高さを見る。アナウンサーの目安は1分間に約300字。文の頭は高く入り、文末に向けて下げます。",ownBtn:"自分の原稿を貼る",target:"目標",marks:"区切りと強調の印を表示",pace:"目標の速さ",sr:"音声チェック（文字）",drillH:"練習の流れ",tipsH:"区切りとイントネーション",histH:"練習の記録",ownH:"自分の原稿を貼る",ownP:"ニュース原稿やプレゼンの原稿を貼ってください。印は任意です：| 短い区切り、|| 長い区切り、*語* 強調。",ownTitle:"タイトル（任意）",ownText:"ここに原稿を貼る",cancel:"キャンセル",ownGo:"この原稿を使う",
  rec:"録音して読む",stopRec:"録音を止める",analyzing:"解析中…",listen:"手本を聞く",stopModel:"手本を止める",guide:"ペースガイド",stopGuide:"ガイドを止める",unit:"字",rate:"字/分",rateLong:"字／分",
  pitchH:"声の高さの線",pitchNote:"赤い線は声の高さの動き、灰色の帯は間（ポーズ）です。各文が高く始まって低く終わっているか、長い間のあとで高さが戻っているかを見ましょう。",
- ab:"手本→自分の順に再生",playMe:"自分の録音を再生",save:"録音を保存",take:"テイク",
+ ab:"手本→自分の順に再生",playMe:"自分の録音を再生",save:"録音を保存",take:"テイク",playHint:"音が出ないときは、消音モードを解除して音量を上げてください。",nowModel:"手本を再生中…",nowMe:"自分の録音を再生中…",noModel:"この端末では手本の音声が始まりませんでした。自分の録音だけ再生します。",noAudio:"録音が空でした。もう一度録音してください。",playErr:"録音を再生できませんでした。上のプレーヤーの再生ボタンを押してみてください。",
  paces:[[270,"270字/分・ゆっくり"],[300,"300字/分・アナウンサー"],[340,"340字/分・速め"]],def:300,tol:25,voice:"ja-JP",
  sampleN:"練習用に書いたサンプル原稿です。実際のニュースではありません。",ownN:"自分の原稿",mine:"自分",
  micNote:"「録音して読む」を押し、マイクを許可して原稿を読み、「録音を止める」を押します。録音はこの端末の中だけに残ります。",micNo:"このブラウザでは録音できません。https で Safari か Chrome から開いてください。",micDenied:"マイクが許可されていません。ブラウザの設定で許可してから、もう一度どうぞ。",
@@ -240,7 +244,7 @@ function applyText(){const t=L();document.documentElement.lang=lang;
  $("tips").innerHTML=t.tips.map(([h,p])=>`<li><b>${h}</b>${p}</li>`).join("");
  $("recBtn").textContent=recording?t.stopRec:t.rec;$("guideBtn").textContent=t.guide;$("listenBtn").textContent=t.listen;
  $("micNote").textContent=canRec()?t.micNote:t.micNo;
- $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;takes=[];sel=-1;fillPick();render();drawHist()}
+ $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;player.pause();takes=[];sel=-1;fillPick();render();drawHist()}
 function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];let h="";
  toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}">${esc(t.w)}</span>${sp}`;units.push(t.w)}});
  $("copy").innerHTML=h;$("ctitle").textContent=c.t;const n=count();$("cwords").textContent=`${n} ${L().unit}`;
@@ -251,12 +255,23 @@ function fillPick(){$("pick").innerHTML=list().map((c,i)=>`<option value="${i}">
 // model voice (device speech)
 function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-").startsWith(L().voice.slice(0,2)));
  return vs.find(v=>v.lang.replace("_","-")===L().voice&&/enhanced|premium|siri|google|samantha|kyoko|otoya/i.test(v.name))||vs.find(v=>v.lang.replace("_","-")===L().voice)||vs[0]}
-function speakModel(onEnd){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();
- const lines=cc().x.split(/\s*(?:\|\||\/\/)\s*/).map(plain).filter(Boolean),v=pickVoice(),rate=+$("pace").value/L().def;
+// One sentence at a time: Safari can stall when several utterances are queued, and then never fires the last "end".
+const synth=window.speechSynthesis;let modelId=0,utt=null,modelTimer=null;
+function speakModel(onEnd){if(!synth){onEnd&&onEnd(false);return}
+ const id=++modelId;clearTimeout(modelTimer);if(synth.speaking||synth.pending)synth.cancel();
+ const lines=cc().x.split(/\s*(?:\|\||\/\/)\s*/).map(plain).filter(Boolean),v=pickVoice(),rate=Math.max(.7,Math.min(1.3,+$("pace").value/L().def));
  speaking=true;$("listenBtn").textContent=L().stopModel;
- lines.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s);u.lang=L().voice;if(v)u.voice=v;u.rate=Math.max(.7,Math.min(1.3,rate));
-  if(i===lines.length-1)u.onend=()=>{speaking=false;$("listenBtn").textContent=L().listen;onEnd&&onEnd()};speechSynthesis.speak(u)})}
-function stopModel(){speechSynthesis.cancel();speaking=false;$("listenBtn").textContent=L().listen}
+ const done=ok=>{if(id!==modelId)return;clearTimeout(modelTimer);speaking=false;$("listenBtn").textContent=L().listen;onEnd&&onEnd(ok)};
+ const say=i=>{if(id!==modelId)return;if(i>=lines.length){done(true);return}
+  const u=utt=new SpeechSynthesisUtterance(lines[i]);u.lang=L().voice;if(v)u.voice=v;u.rate=rate;
+  let over=false;const next=()=>{if(over||id!==modelId)return;over=true;clearTimeout(modelTimer);say(i+1)};
+  const units=lang==="ja"?ulen(lines[i]):lines[i].split(" ").length;
+  u.onstart=()=>{if(over||id!==modelId)return;clearTimeout(modelTimer);modelTimer=setTimeout(()=>{synth.cancel();next()},units/L().def*60000/rate*2+4000)};
+  u.onend=next;u.onerror=()=>{if(over||id!==modelId)return;over=true;done(false)};
+  modelTimer=setTimeout(()=>{if(over||id!==modelId)return;over=true;synth.cancel();done(false)},5000);
+  synth.speak(u)};
+ say(0)}
+function stopModel(){modelId++;clearTimeout(modelTimer);if(synth)synth.cancel();speaking=false;$("listenBtn").textContent=L().listen}
 $("listenBtn").onclick=()=>speaking?stopModel():speakModel();
 if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{};else $("listenBtn").hidden=true;
 
@@ -271,13 +286,15 @@ function runGuide(){const per=60000/+$("pace").value,toks=parse(cc().x),spans=[.
 $("guideBtn").onclick=()=>{if(guideId){stopGuide();document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("done","now"));return}$("guideBtn").textContent=L().stopGuide;runGuide()};
 
 // recording
+// iOS: without this, sound can stay very quiet or silent after the mic has been used
+const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
 const canRec=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR)$("srWrap").hidden=false;
 $("recBtn").onclick=async()=>{if(recording){stopRec();return}
  if(!canRec()){$("micNote").textContent=L().micNo;return}
- stopModel();
- try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){$("micNote").textContent=L().micDenied;return}
+ stopModel();player.pause();session("play-and-record");
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){session("auto");$("micNote").textContent=L().micDenied;return}
  const mime=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
  mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=finish;mr.start();
  srText="";srPartial="";if(SR&&$("srOn").checked){try{sr=new SR();sr.lang=L().voice;sr.continuous=true;sr.interimResults=true;
@@ -288,7 +305,7 @@ $("recBtn").onclick=async()=>{if(recording){stopRec();return}
 function stopRec(){recording=false;clearInterval(timerId);stopGuide();$("timer").classList.remove("live");$("recBtn").textContent=L().analyzing;$("recBtn").disabled=true;$("recBtn").classList.remove("stop");
  if(sr)try{sr.stop()}catch(e){}
  try{mr.stop()}catch(e){finish()}stream&&stream.getTracks().forEach(t=>t.stop())}
-async function finish(){const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/mp4"});let a=null;
+async function finish(){session("playback");const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/mp4"});let a=null;
  try{a=await analyze(blob)}catch(e){a=null}
  await new Promise(r=>setTimeout(r,300));
  const said=(srText+(srPartial||"")).trim(),cmp=said?compare(said):null;
@@ -346,12 +363,19 @@ function showTake(){const k=takes[sel],t=L(),tgt=+$("pace").value,a=k.a;
   `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.cmp?`<div class="fig ${k.cmp.acc>=95?"good":k.cmp.acc<85?"bad":""}"><b>${k.cmp.acc}%</b><span>${t.acc}</span></div>`:"");
  $("heard").innerHTML=k.said?`${t.heard} <q>${esc(k.said)}</q>`:"";
  const sv=$("saveTake");sv.href=k.url;sv.download=`copy-take-${k.n}.${k.ext}`;
+ player.pause();player.src=k.url;note(k.blob.size?"":t.noAudio);
  $("takes").innerHTML=takes.length>1?takes.map((x,i)=>`<button data-k="${i}" aria-pressed="${i===sel}">${t.take} ${x.n} · ${x.rate} ${t.rate}</button>`).join(""):"";
  $("resWrap").hidden=false;drawPitch(a);$("resWrap").scrollIntoView({behavior:"smooth",block:"start"})}
 $("takes").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.k;showTake()};
-const player=new Audio();
-$("playMe").onclick=()=>{if(sel<0)return;stopModel();player.src=takes[sel].url;player.play().catch(()=>{})};
-$("abBtn").onclick=()=>{if(sel<0)return;player.pause();const u=takes[sel].url;speakModel(()=>setTimeout(()=>{player.src=u;player.play().catch(()=>{})},600))};
+const player=$("player"),note=m=>{$("playNote").textContent=m};
+function playTake(msg){session("playback");player.muted=false;try{player.currentTime=0}catch(e){}note(msg||L().nowMe);player.play().catch(e=>{if(e.name!=="AbortError")note(L().playErr)})}
+player.onended=()=>note("");player.onpause=()=>{if(!speaking)note("")};
+player.onerror=()=>{if(sel>=0)note(takes[sel].blob.size?L().playErr:L().noAudio)};
+$("playMe").onclick=()=>{if(sel<0)return;stopModel();playTake()};
+$("abBtn").onclick=()=>{if(sel<0)return;stopModel();player.pause();session("playback");
+ // Safari only lets a page start audio from a tap, so start the player silently now and play it for real after the model.
+ player.muted=true;const ready=Promise.race([player.play().then(()=>{player.pause()}).catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{player.muted=false});
+ const k=sel;speakModel(ok=>{const id=modelId;ready.then(()=>setTimeout(()=>{if(id===modelId&&sel===k&&!recording&&!$("resWrap").hidden)playTake(ok?"":L().noModel)},500))});note(L().nowModel)};
 
 // word compare
 const ONES="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "),TENS="  twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
@@ -375,7 +399,7 @@ function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);
 // controls
 function setLang(l){if(l===lang||recording)return;stopGuide();stopModel();lang=l;try{localStorage.setItem("copyTrainer.lang",l)}catch(e){}applyText()}
 $("lEn").onclick=()=>setLang("en");$("lJa").onclick=()=>setLang("ja");
-$("pick").onchange=e=>{curBy[lang]=+e.target.value;stopGuide();stopModel();takes=[];sel=-1;render();$("resWrap").hidden=true};
+$("pick").onchange=e=>{curBy[lang]=+e.target.value;stopGuide();stopModel();player.pause();takes=[];sel=-1;render();$("resWrap").hidden=true};
 $("pace").onchange=()=>render();
 $("marks").onchange=e=>$("copy").classList.toggle("nomarks",!e.target.checked);
 $("ownBtn").onclick=()=>$("ownDlg").showModal();$("ownCancel").onclick=()=>$("ownDlg").close();
