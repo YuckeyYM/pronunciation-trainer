@@ -57,6 +57,10 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 #copy .w.now{background:var(--red);color:#fff}
 #copy .w.miss{color:#ff6b70;text-decoration:line-through}
 .sample{font-size:13px;color:#8d9099;margin:14px 0 0}
+.sample a{color:#c9ccd3}
+.parts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px;color:#a7aab2}
+.parts[hidden]{display:none}
+.parts button{background:#1d2026;border-color:#3a3e47;color:var(--proink)}
 .ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ctrl .go{background:var(--red);color:#fff;border-color:var(--red);flex:1 1 200px}
 .ctrl .go.stop{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -70,12 +74,14 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 <section>
   <div class="bar">
     <select id="pick" aria-label="Choose a copy"></select>
+    <button id="newsBtn" data-t="newsBtn"></button>
     <button id="ownBtn" data-t="ownBtn"></button>
   </div>
   <div class="prompter">
     <div class="ptop"><span><b id="ctitle"></b> · <span id="cwords"></span> · <span data-t="target"></span> <span id="ctarget"></span></span><span class="timer" id="timer">0:00</span></div>
     <div id="copy"></div>
     <p class="sample" id="sampleNote"></p>
+    <div class="parts" id="parts" hidden><button id="prevPart" data-t="prevPart"></button><span id="partNo"></span><button id="nextPart" data-t="nextPart"></button></div>
   </div>
   <div class="ctrl">
     <button class="go" id="recBtn"></button>
@@ -164,6 +170,10 @@ dialog textarea{min-height:180px}
 dialog .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 dialog .pri{background:var(--red);color:#fff;border-color:var(--red)}
 dialog p{margin:0;font-size:14px;color:var(--mute)}
+dialog select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+.newsList{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow-y:auto}
+.newsList button{display:block;flex:none;text-align:left;padding:10px 12px;background:var(--bg);line-height:1.4}
+.newsList small{display:block;color:var(--mute);font-weight:400}
 </style>
 <dialog id="ownDlg"><form id="ownForm">
   <h3 data-t="ownH"></h3>
@@ -171,6 +181,16 @@ dialog p{margin:0;font-size:14px;color:var(--mute)}
   <input id="ownTitle" data-tp="ownTitle">
   <textarea id="ownText" data-tp="ownText"></textarea>
   <div class="row"><button type="button" id="ownCancel" data-t="cancel"></button><button class="pri" type="submit" data-t="ownGo"></button></div>
+</form></dialog>
+
+<dialog id="newsDlg"><form method="dialog">
+  <h3 data-t="newsH"></h3>
+  <p data-t="newsP"></p>
+  <select id="newsSrc"></select>
+  <p id="newsMsg" role="status"></p>
+  <div class="newsList" id="newsList"></div>
+  <p data-t="newsPaper"></p>
+  <div class="row"><button type="button" id="newsRetry" data-t="newsRetry"></button><button type="submit" data-t="close"></button></div>
 </form></dialog>
 
 <script>
@@ -192,7 +212,8 @@ const COPIES={en:[
 {t:"テニスの番狂わせ",x:"センターコートで、|*大番狂わせ*がありました。||ノーシードのスペインの選手が、|世界ランキング*2位*の選手に、|ストレートで勝ちました。||両セットとも序盤にブレークし、|*流れ*を渡しませんでした。||準々決勝は、|*水曜日*に行われます。"}
 ]};
 const T={
-en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitch. Anchors read at about 150–170 words a minute, start each sentence high and let it fall.",ownBtn:"Paste your own",target:"target",marks:"Show pause and stress marks",pace:"Target pace",sr:"Speech check (words)",drillH:"The drill",tipsH:"Pauses and intonation",histH:"Your reads",ownH:"Paste your own copy",ownP:"Paste a news story or your presentation script. Add marks if you like: | short pause, || long pause, *word* for stress.",ownTitle:"Title (optional)",ownText:"Paste text here",cancel:"Cancel",ownGo:"Use this copy",
+en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitch. Anchors read at about 150–170 words a minute, start each sentence high and let it fall.",ownBtn:"Paste your own",target:"target",marks:"Show pause and stress marks",pace:"Target pace",sr:"Speech check (words)",drillH:"The drill",tipsH:"Pauses and intonation",histH:"Your reads",ownH:"Paste your own copy",ownP:"Paste a newspaper story or your presentation script. Pause marks are added for you and long text is split into short parts. To set your own marks: | short pause, || long pause, *word* for stress.",ownTitle:"Title (optional)",ownText:"Paste text here",cancel:"Cancel",ownGo:"Use this copy",
+ newsBtn:"Load news",newsH:"Load a news story",newsP:"Pick a source, then a story. It is split into parts of about 30 seconds.",newsPaper:"Most newspapers (Nikkei, NYT, NHK) don't let other pages load their stories. Copy the text there and use \"Paste your own\".",newsRetry:"Reload",close:"Close",newsWait:"Loading stories…",newsErr:"Couldn't load stories. Check your connection and tap Reload, or try another source.",newsNone:"No suitable stories right now. Try another source.",newsN:"Source and author:",autoN:"Pause marks are automatic. Numbers are underlined; pick the other key words yourself.",prevPart:"Previous part",nextPart:"Next part",part:"Part",
  rec:"Record my reading",stopRec:"Stop recording",analyzing:"Analyzing…",listen:"Listen to model",stopModel:"Stop model",guide:"Pace guide",stopGuide:"Stop guide",unit:"words",rate:"wpm",rateLong:"words a minute",
  pitchH:"Your pitch line",pitchNote:"The red line is your voice going up and down over time; grey bands are pauses. Look for each sentence starting high and falling to a low finish, and a jump back up after each long pause.",
  ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",playHint:"No sound? Turn off silent mode and turn the volume up.",nowModel:"Playing the model…",nowMe:"Playing your take…",noModel:"The model voice didn't start on this device. Playing your take only.",noAudio:"Nothing was recorded. Please record again.",playErr:"Couldn't play your take. Try the play button on the player above.",
@@ -205,7 +226,8 @@ en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitc
  steps:["Read it silently once. Find the one key word in each sentence.","Listen to the model, or run the pace guide and read along.","Tap Record, read out loud, tap Stop. Check pace, pauses and your pitch line.","Play model, then you. Read again and try to match the shape."],
  key:"<b>/</b> short pause &nbsp; <b>//</b> full stop, breathe &nbsp; <b style=\"text-decoration:underline\">word</b> stress it",
  tips:[["Pause where the meaning breaks","Stop fully at every period, take a short breath at commas, and add a tiny pause right before the key word."],["Go down at the end","A statement ends low. Staying flat or going up makes you sound unsure; falling sounds confident."],["Reset your pitch for a new idea","Each sentence starts high and falls. When the story turns — \"Analysts say…\", \"But…\" — stop, then jump back up high."],["Stress one word per sentence","Hit the new information: numbers, names, the change. Don't stress little words like \"the\" or \"of.\""]]},
-ja:{title:"原稿読みトレーナー",sub:"印をつけて、聞いて、録音して、声の高さを見る。アナウンサーの目安は1分間に約300字。文の頭は高く入り、文末に向けて下げます。",ownBtn:"自分の原稿を貼る",target:"目標",marks:"区切りと強調の印を表示",pace:"目標の速さ",sr:"音声チェック（文字）",drillH:"練習の流れ",tipsH:"区切りとイントネーション",histH:"練習の記録",ownH:"自分の原稿を貼る",ownP:"ニュース原稿やプレゼンの原稿を貼ってください。印は任意です：| 短い区切り、|| 長い区切り、*語* 強調。",ownTitle:"タイトル（任意）",ownText:"ここに原稿を貼る",cancel:"キャンセル",ownGo:"この原稿を使う",
+ja:{title:"原稿読みトレーナー",sub:"印をつけて、聞いて、録音して、声の高さを見る。アナウンサーの目安は1分間に約300字。文の頭は高く入り、文末に向けて下げます。",ownBtn:"自分の原稿を貼る",target:"目標",marks:"区切りと強調の印を表示",pace:"目標の速さ",sr:"音声チェック（文字）",drillH:"練習の流れ",tipsH:"区切りとイントネーション",histH:"練習の記録",ownH:"自分の原稿を貼る",ownP:"新聞記事やプレゼンの原稿を貼ってください。区切りの印は自動で付き、長い文章は短く分かれます。自分で印を付けるときは：| 短い区切り、|| 長い区切り、*語* 強調。",ownTitle:"タイトル（任意）",ownText:"ここに原稿を貼る",cancel:"キャンセル",ownGo:"この原稿を使う",
+ newsBtn:"ニュースを読み込む",newsH:"ニュース記事を読み込む",newsP:"配信元を選び、記事を選んでください。約30秒ずつに分けて表示します。",newsPaper:"日経新聞や NHK などは、ほかのページから記事を読み込めません。記事の文章をコピーして「自分の原稿を貼る」を使ってください。",newsRetry:"再読み込み",close:"閉じる",newsWait:"記事を読み込み中…",newsErr:"記事を読み込めませんでした。通信を確認して「再読み込み」を押すか、別の配信元を選んでください。",newsNone:"今は使える記事がありません。別の配信元を選んでください。",newsN:"出典：",autoN:"区切りの印は自動です。下線は数字だけなので、ほかの強調する語は自分で選びましょう。",prevPart:"前の部分",nextPart:"次の部分",part:"パート",
  rec:"録音して読む",stopRec:"録音を止める",analyzing:"解析中…",listen:"手本を聞く",stopModel:"手本を止める",guide:"ペースガイド",stopGuide:"ガイドを止める",unit:"字",rate:"字/分",rateLong:"字／分",
  pitchH:"声の高さの線",pitchNote:"赤い線は声の高さの動き、灰色の帯は間（ポーズ）です。各文が高く始まって低く終わっているか、長い間のあとで高さが戻っているかを見ましょう。",
  ab:"手本→自分の順に再生",playMe:"自分の録音を再生",save:"録音を保存",take:"テイク",playHint:"音が出ないときは、消音モードを解除して音量を上げてください。",nowModel:"手本を再生中…",nowMe:"自分の録音を再生中…",noModel:"この端末では手本の音声が始まりませんでした。自分の録音だけ再生します。",noAudio:"録音が空でした。もう一度録音してください。",playErr:"録音を再生できませんでした。上のプレーヤーの再生ボタンを押してみてください。",
@@ -229,7 +251,7 @@ const PUNC=/[\s、。，．,.!?！？「」『』（）()・…—\-]/g;
 const ulen=w=>lang==="ja"?w.normalize("NFKC").replace(PUNC,"").length:1;
 
 function parseEN(x){const out=[];x.replace(/\*([^*|]+)\*/g,(m,s)=>s.trim().split(/\s+/).map(w=>w&&`*${w}*`).join(" ")).trim().split(/\s+/).forEach(tok=>{if(tok==="||"||tok==="//")out.push({p:2});else if(tok==="|"||tok==="/")out.push({p:1});else{const m=tok.match(/^([^*]*)\*(.+)\*([^*]*)$/);out.push(m?{w:m[1]+m[2]+m[3],s:1}:{w:tok.replace(/\*/g,"")})}});return out}
-function parseJA(x){const out=[];x.replace(/\s+/g,"").split(/(\|\||\/\/|\||\*[^*]+\*)/).forEach(seg=>{if(!seg)return;if(seg==="||"||seg==="//")out.push({p:2});else if(seg==="|")out.push({p:1});else if(/^\*.+\*$/.test(seg))out.push({w:seg.slice(1,-1),s:1});else seg.split(/(?<=[、。！？])/).forEach(s=>s&&out.push({w:s}))});return out}
+function parseJA(x){const out=[];x.replace(/(?<![A-Za-z0-9])\s+|\s+(?![A-Za-z0-9])/g,"").split(/(\|\||\/\/|\||\*[^*]+\*)/).forEach(seg=>{if(!seg)return;if(seg==="||"||seg==="//")out.push({p:2});else if(seg==="|")out.push({p:1});else if(/^\*.+\*$/.test(seg))out.push({w:seg.slice(1,-1),s:1});else seg.split(/(?<=[、。！？])/).forEach(s=>s&&out.push({w:s}))});return out}
 const parse=x=>lang==="ja"?parseJA(x):parseEN(x);
 const plain=x=>parse(x).filter(t=>t.w).map(t=>t.w).join(lang==="ja"?"":" ");
 const count=()=>units.reduce((a,w)=>a+ulen(w),0);
@@ -249,8 +271,9 @@ function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];le
  toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}">${esc(t.w)}</span>${sp}`;units.push(t.w)}});
  $("copy").innerHTML=h;$("ctitle").textContent=c.t;const n=count();$("cwords").textContent=`${n} ${L().unit}`;
  $("ctarget").textContent=fmt(Math.round(n/+$("pace").value*60));
- $("sampleNote").textContent=c.sample?L().sampleN:L().ownN;$("timer").textContent="0:00"}
-function fillPick(){$("pick").innerHTML=list().map((c,i)=>`<option value="${i}">${esc(c.t)}${c.sample?"":" · "+L().mine}</option>`).join("");$("pick").value=curBy[lang]}
+ const nw=c.news;$("sampleNote").innerHTML=c.sample?esc(L().sampleN):(nw?`${esc(L().newsN)} <a href="${esc(nw.url)}" target="_blank" rel="noopener">${esc(nw.src)}</a> · ${esc(nw.lic)}`:esc(L().ownN))+(c.auto?"<br>"+esc(L().autoN):"");
+ const pn=c.parts?c.parts.length:0;$("parts").hidden=pn<2;if(pn>1){$("partNo").textContent=`${L().part} ${c.k+1} / ${pn}`;$("prevPart").disabled=c.k===0;$("nextPart").disabled=c.k===pn-1}$("timer").textContent="0:00"}
+function fillPick(){$("pick").innerHTML=list().map((c,i)=>`<option value="${i}">${esc(c.t)}${c.sample?"":" · "+(c.news?c.news.src:L().mine)}</option>`).join("");$("pick").value=curBy[lang]}
 
 // model voice (device speech)
 function pickVoice(){const vs=speechSynthesis.getVoices().filter(v=>v.lang.replace("_","-").startsWith(L().voice.slice(0,2)));
@@ -403,7 +426,81 @@ $("pick").onchange=e=>{curBy[lang]=+e.target.value;stopGuide();stopModel();playe
 $("pace").onchange=()=>render();
 $("marks").onchange=e=>$("copy").classList.toggle("nomarks",!e.target.checked);
 $("ownBtn").onclick=()=>$("ownDlg").showModal();$("ownCancel").onclick=()=>$("ownDlg").close();
-$("ownForm").onsubmit=e=>{e.preventDefault();const x=$("ownText").value.trim();if(!x)return;list().push({t:$("ownTitle").value.trim()||(lang==="ja"?"自分の原稿":"My copy"),x});curBy[lang]=list().length-1;fillPick();render();$("ownDlg").close();$("ownForm").reset()};
+$("ownForm").onsubmit=e=>{e.preventDefault();const x=$("ownText").value.trim();if(!x)return;const t=$("ownTitle").value.trim()||(lang==="ja"?"自分の原稿":"My copy"),parts=/[|*]|(^|\s)\/\/?(\s|$)/.test(x)?[]:autoParts(x,lang);
+ addCopy(parts.length?{auto:1,...partCopy(t,parts)}:{t,x});$("ownDlg").close();$("ownForm").reset()};
+function freshCopy(){stopGuide();stopModel();player.pause();takes=[];sel=-1;$("resWrap").hidden=true;fillPick();render()}
+function addCopy(c){list().push(c);curBy[lang]=list().length-1;freshCopy()}
+
+// automatic pause marks, and long text cut into parts of about 30 seconds
+const ABBR=/^["“‘'(]*(?:[A-Z]|(?:[A-Za-z]\.)+[A-Za-z]|Mr|Mrs|Ms|Dr|Prof|Gov|Sen|Rep|Gen|Lt|Col|Sgt|Capt|Rev|St|Jr|Sr|No|vs|etc|Inc|Corp|Co|Ltd|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.$/;
+const MONTH=/^(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/;
+function sentEN(p){const out=[];let cur=[];const w=p.split(/\s+/).filter(Boolean);
+ w.forEach((t,i)=>{cur.push(t);const nx=w[i+1];if(nx&&/[.!?…]["”’')\]]*$/.test(t)&&!ABBR.test(t)&&/^["“‘'(\[]*[A-Z0-9$£€]/.test(nx)){out.push(cur);cur=[]}});
+ if(cur.length)out.push(cur);return out}
+function markEN(ws){let run=0,hit=false;const o=[];
+ for(let i=0;i<ws.length;i++){let w=ws[i];const m=w.match(/^(["“‘'(]*)([$£€]?\d(?:[\d,.]*\d)?%?)(.*)$/);
+  if(m&&!hit&&!(/^(19|20)\d\d$/.test(m[2]))&&!MONTH.test(ws[i-1]||"")&&!/^[:\/]/.test(m[3])){hit=true;
+   const u=m[3]===""&&(ws[i+1]||"").match(/^(percent|hundred|thousand|million|billion|trillion)(\W*)$/i);
+   if(u){o.push(`${m[1]}*${m[2]}*`);run++;i++;w=`*${u[1]}*${u[2]}`}else w=`${m[1]}*${m[2]}*${m[3]}`}
+  o.push(w);run++;if(/[,;:—–]["”’')]*$/.test(w)&&run>=3&&ws.length-i-1>=2&&!(/,$/.test(w)&&(/,$/.test(ws[i+1])||MONTH.test(ws[i+1])&&/^\d/.test(ws[i+2]||"")))){o.push("|");run=0}}
+ return o.join(" ")}
+function sentJA(p){const out=[];let cur="",d=0;for(const c of p){cur+=c;if("「『（(".includes(c))d++;else if("」』）)".includes(c))d=Math.max(0,d-1);else if(!d&&"。！？".includes(c)){out.push(cur);cur=""}}
+ if(cur.trim())out.push(cur);return out}
+function markJA(s){let hit=false,run=0,o="";const seg=s.split(/(?<=、)/);
+ seg.forEach((g,i)=>{run+=g.length;
+  if(!hit)g=g.replace(/[0-9０-９](?:[0-9０-９,，.．]*[0-9０-９])?(?:パーセント|[万億兆]?(?:[%％人社円倍件歳年月日]|ドル)|[万億兆])?/g,m=>{if(hit||/^[0-9０-９]{4}年$|[月日]$/.test(m))return m;hit=true;return`*${m}*`});
+  o+=g;if(i<seg.length-1&&run>=6&&seg.slice(i+1).join("").length>=4){o+="|";run=0}});
+ return o}
+function autoParts(text,lg){const ja=lg==="ja",paras=(Array.isArray(text)?text:text.split(/\n\s*\n|(?<=[.!?。！？]["”’」』)]*)[ \t]*\n/))
+  .map(p=>p.replace(/https?:\/\/\S+/g," ").replace(/[|*]/g," ").replace(/(^|\s)\/+(?=\s|$)/g," ").replace(/\s+([—–])\s+/g,"$1 ").replace(/\s+/g," ").trim()).filter(Boolean);
+ const ss=paras.flatMap(p=>ja?sentJA(p):sentEN(p)),size=s=>ja?s.replace(PUNC,"").length:s.length,full=ja?110:55,small=ja?45:22,groups=[];let g=[],n=0;
+ ss.forEach(s=>{g.push(s);n+=size(s);if(n>=full){groups.push(g);g=[];n=0}});
+ if(g.length){if(n<small&&groups.length)groups[groups.length-1].push(...g);else groups.push(g)}
+ return groups.map(q=>q.map(ja?markJA:markEN).join(ja?"||":" || "))}
+const partCopy=(name,parts,k=0)=>({name,parts,k,x:parts[k],t:parts.length>1?`${name} (${k+1}/${parts.length})`:name});
+function goPart(d){const c=cc();if(recording||!c.parts||!c.parts[c.k+d])return;Object.assign(c,partCopy(c.name,c.parts,c.k+d));freshCopy();document.querySelector(".prompter").scrollIntoView({block:"start",behavior:"smooth"})}
+$("prevPart").onclick=()=>goPart(-1);$("nextPart").onclick=()=>goPart(1);
+
+// news: sites that allow reuse and let a browser page read their stories directly
+const NEWS={en:[
+ {n:"Global Voices",d:"world",u:"https://globalvoices.org",lic:"CC BY 3.0"},
+ {n:"CalMatters",d:"California",u:"https://calmatters.org",lic:"© CalMatters"},
+ {n:"Mongabay",d:"environment",u:"https://news.mongabay.com",lic:"© Mongabay"},
+ {n:"360info",d:"analysis by researchers",u:"https://360info.org",lic:"CC BY 4.0"},
+ {n:"NASA",d:"space, news releases",u:"https://www.nasa.gov",type:"press-release",lic:"NASA"}],
+ja:[{n:"Global Voices 日本語",d:"世界の話題",u:"https://jp.globalvoices.org",lic:"CC BY 3.0"}]};
+const newsCache={};let newsReq=0;
+const htmlDoc=h=>new DOMParser().parseFromString(String(h||""),"text/html");
+function storyParas(html,lg){const d=htmlDoc(html),ja=lg==="ja",out=[];
+ d.querySelectorAll("figure,figcaption,.wp-caption,blockquote,aside,nav,form,table,ul,ol,script,style,iframe,.calmatters-summary,[class*=homepage-articles],[class*=related],[class*=newsletter]").forEach(e=>e.remove());
+ d.querySelectorAll("br").forEach(e=>e.replaceWith(" "));
+ for(const p of d.querySelectorAll("p")){const t=p.textContent.replace(/\s+/g," ").trim();
+  if(/^-+\s*end\s*-+$/i.test(t))break;
+  if(t.length<(ja?20:40)&&!(t.length>8&&/[.!?。！？]["”’」』)]*$/.test(t))||t.length<80&&/[:：]$/.test(t))continue;
+  const em=[...p.querySelectorAll("em,i")].filter(e=>!e.parentElement.closest("em,i")).reduce((a,e)=>a+e.textContent.trim().length,0);
+  if(em>t.length*.85)continue; // editor's notes
+  if(/^(read (more|next|also|the)|also read|related|sign up|subscribe|this (story|article|piece) |originally published|banner image|image|photo|editor.s note|for more information)\b/i.test(t))continue;
+  out.push(t)}
+ return out}
+const looksEN=t=>(t.match(/\b(the|and|of|to)\b/gi)||[]).length>t.split(/\s+/).length*.05;
+async function loadNews(s,lg){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+ try{const r=await fetch(`${s.u}/wp-json/wp/v2/${s.type||"posts"}?per_page=12&_fields=date,title,link,content`,{signal:ac.signal,credentials:"omit"});
+  if(!r.ok)throw Error(r.status);
+  return(await r.json()).map(a=>{const ps=storyParas(a.content&&a.content.rendered,lg);
+   return{title:htmlDoc(a.title&&a.title.rendered).body.textContent.replace(/\s+/g," ").trim(),date:String(a.date||"").slice(0,10),url:String(a.link||""),ok:lg==="ja"||looksEN(ps.join(" ")),parts:autoParts(ps,lg)}})
+   .filter(a=>a.ok&&a.parts.length&&a.title&&a.url.startsWith("https://"))}
+ finally{clearTimeout(tm)}}
+async function showNews(force){const lg=lang,i=+$("newsSrc").value||0,s=NEWS[lg][i],id=++newsReq;if(force)delete newsCache[s.u];
+ $("newsList").innerHTML="";$("newsMsg").textContent=L().newsWait;
+ try{const items=newsCache[s.u]||(newsCache[s.u]=await loadNews(s,lg));if(id!==newsReq)return;
+  $("newsMsg").textContent=items.length?"":L().newsNone;
+  $("newsList").innerHTML=items.map((a,k)=>`<button type="button" data-k="${k}">${esc(a.title)}<small>${esc(a.date)} · ${L().part} × ${a.parts.length}</small></button>`).join("")}
+ catch(e){if(id===newsReq)$("newsMsg").textContent=L().newsErr}}
+$("newsBtn").onclick=()=>{if(recording)return;$("newsSrc").innerHTML=NEWS[lang].map((s,i)=>`<option value="${i}">${esc(s.n)} · ${esc(s.d)}</option>`).join("");$("newsDlg").showModal();showNews()};
+$("newsSrc").onchange=()=>showNews();$("newsRetry").onclick=()=>showNews(true);
+$("newsList").onclick=e=>{const b=e.target.closest("button");if(!b)return;const s=NEWS[lang][+$("newsSrc").value||0],a=newsCache[s.u][+b.dataset.k];$("newsDlg").close();
+ const old=list().findIndex(c=>c.news&&c.news.url===a.url);if(old>=0){curBy[lang]=old;freshCopy();return}
+ addCopy({auto:1,news:{src:s.n,url:a.url,lic:s.lic},...partCopy(a.title,a.parts)})};
 
 applyText();
 }
