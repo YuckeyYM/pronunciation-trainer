@@ -68,6 +68,7 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 .opts label{display:flex;align-items:center;gap:8px;min-height:44px}
 .opts input[type=checkbox]{width:20px;height:20px;accent-color:var(--red)}
 .opts select{min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 6px}
+.note a{color:var(--red);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 .note{font-size:14px;color:var(--mute);margin:8px 0 0}
 </style>
 <div class="wrap main">
@@ -93,6 +94,7 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
     <label><span data-t="pace"></span> <select id="pace"></select></label>
     <label id="srWrap" hidden><input type="checkbox" id="srOn"> <span data-t="sr"></span></label>
   </div>
+  <p class="note"><a id="natLink" href="https://claude.ai/artifact/HDXCd9urxDAVhFTa4Foizm" target="_blank" rel="noopener" data-t="natLink"></a></p>
   <p class="note" id="micNote"></p>
 </section>
 
@@ -214,7 +216,7 @@ const COPIES={en:[
 const T={
 en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitch. Anchors read at about 150–170 words a minute, start each sentence high and let it fall.",ownBtn:"Paste your own",target:"target",marks:"Show pause and stress marks",pace:"Target pace",sr:"Speech check (words)",drillH:"The drill",tipsH:"Pauses and intonation",histH:"Your reads",ownH:"Paste your own copy",ownP:"Paste a newspaper story or your presentation script. Pause marks are added for you and long text is split into short parts. To set your own marks: | short pause, || long pause, *word* for stress.",ownTitle:"Title (optional)",ownText:"Paste text here",cancel:"Cancel",ownGo:"Use this copy",
  newsBtn:"Load news",newsH:"Load a news story",newsP:"Pick a source, then a story. It is split into parts of about 30 seconds.",newsPaper:"Most newspapers (Nikkei, NYT, NHK) don't let other pages load their stories. Copy the text there and use \"Paste your own\".",newsRetry:"Reload",close:"Close",newsWait:"Loading stories…",newsErr:"Couldn't load stories. Check your connection and tap Reload, or try another source.",newsNone:"No suitable stories right now. Try another source.",newsN:"Source and author:",autoN:"Pause marks are automatic. Numbers are underlined; pick the other key words yourself.",prevPart:"Previous part",nextPart:"Next part",part:"Part",
- rec:"Record my reading",stopRec:"Stop recording",analyzing:"Analyzing…",listen:"Listen to model",stopModel:"Stop model",guide:"Pace guide",stopGuide:"Stop guide",unit:"words",rate:"wpm",rateLong:"words a minute",
+ rec:"Record my reading",stopRec:"Stop recording",analyzing:"Analyzing…",natLink:"Hear it in a natural voice (private Claude page)",listen:"Listen to model",stopModel:"Stop model",guide:"Pace guide",stopGuide:"Stop guide",unit:"words",rate:"wpm",rateLong:"words a minute",
  pitchH:"Your pitch line",pitchNote:"The red line is your voice going up and down over time; grey bands are pauses. Look for each sentence starting high and falling to a low finish, and a jump back up after each long pause.",
  ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",playHint:"No sound? Turn off silent mode and turn the volume up.",nowModel:"Playing the model…",nowMe:"Playing your take…",noModel:"The model voice didn't start on this device. Playing your take only.",noAudio:"Nothing was recorded. Please record again.",playErr:"Couldn't play your take. Try the play button on the player above.",
  paces:[[140,"140 wpm · easy"],[155,"155 wpm · anchor"],[170,"170 wpm · brisk"]],def:155,tol:15,voice:"en-US",
@@ -228,7 +230,7 @@ en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitc
  tips:[["Pause where the meaning breaks","Stop fully at every period, take a short breath at commas, and add a tiny pause right before the key word."],["Go down at the end","A statement ends low. Staying flat or going up makes you sound unsure; falling sounds confident."],["Reset your pitch for a new idea","Each sentence starts high and falls. When the story turns — \"Analysts say…\", \"But…\" — stop, then jump back up high."],["Stress one word per sentence","Hit the new information: numbers, names, the change. Don't stress little words like \"the\" or \"of.\""]]},
 ja:{title:"原稿読みトレーナー",sub:"印をつけて、聞いて、録音して、声の高さを見る。アナウンサーの目安は1分間に約300字。文の頭は高く入り、文末に向けて下げます。",ownBtn:"自分の原稿を貼る",target:"目標",marks:"区切りと強調の印を表示",pace:"目標の速さ",sr:"音声チェック（文字）",drillH:"練習の流れ",tipsH:"区切りとイントネーション",histH:"練習の記録",ownH:"自分の原稿を貼る",ownP:"新聞記事やプレゼンの原稿を貼ってください。区切りの印は自動で付き、長い文章は短く分かれます。自分で印を付けるときは：| 短い区切り、|| 長い区切り、*語* 強調。",ownTitle:"タイトル（任意）",ownText:"ここに原稿を貼る",cancel:"キャンセル",ownGo:"この原稿を使う",
  newsBtn:"ニュースを読み込む",newsH:"ニュース記事を読み込む",newsP:"配信元を選び、記事を選んでください。約30秒ずつに分けて表示します。",newsPaper:"日経新聞や NHK などは、ほかのページから記事を読み込めません。記事の文章をコピーして「自分の原稿を貼る」を使ってください。",newsRetry:"再読み込み",close:"閉じる",newsWait:"記事を読み込み中…",newsErr:"記事を読み込めませんでした。通信を確認して「再読み込み」を押すか、別の配信元を選んでください。",newsNone:"今は使える記事がありません。別の配信元を選んでください。",newsN:"出典：",autoN:"区切りの印は自動です。下線は数字だけなので、ほかの強調する語は自分で選びましょう。",prevPart:"前の部分",nextPart:"次の部分",part:"パート",
- rec:"録音して読む",stopRec:"録音を止める",analyzing:"解析中…",listen:"手本を聞く",stopModel:"手本を止める",guide:"ペースガイド",stopGuide:"ガイドを止める",unit:"字",rate:"字/分",rateLong:"字／分",
+ rec:"録音して読む",stopRec:"録音を止める",analyzing:"解析中…",natLink:"自然な声で聞く（非公開の Claude ページ）",listen:"手本を聞く",stopModel:"手本を止める",guide:"ペースガイド",stopGuide:"ガイドを止める",unit:"字",rate:"字/分",rateLong:"字／分",
  pitchH:"声の高さの線",pitchNote:"赤い線は声の高さの動き、灰色の帯は間（ポーズ）です。各文が高く始まって低く終わっているか、長い間のあとで高さが戻っているかを見ましょう。",
  ab:"手本→自分の順に再生",playMe:"自分の録音を再生",save:"録音を保存",take:"テイク",playHint:"音が出ないときは、消音モードを解除して音量を上げてください。",nowModel:"手本を再生中…",nowMe:"自分の録音を再生中…",noModel:"この端末では手本の音声が始まりませんでした。自分の録音だけ再生します。",noAudio:"録音が空でした。もう一度録音してください。",playErr:"録音を再生できませんでした。上のプレーヤーの再生ボタンを押してみてください。",
  paces:[[270,"270字/分・ゆっくり"],[300,"300字/分・アナウンサー"],[340,"340字/分・速め"]],def:300,tol:25,voice:"ja-JP",
