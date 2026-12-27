@@ -424,13 +424,13 @@ function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);
 // controls
 function setLang(l){if(l===lang||recording)return;stopGuide();stopModel();lang=l;try{localStorage.setItem("copyTrainer.lang",l)}catch(e){}applyText()}
 $("lEn").onclick=()=>setLang("en");$("lJa").onclick=()=>setLang("ja");
-$("pick").onchange=e=>{curBy[lang]=+e.target.value;stopGuide();stopModel();player.pause();takes=[];sel=-1;render();$("resWrap").hidden=true};
+$("pick").onchange=e=>{curBy[lang]=+e.target.value;keepLast();stopGuide();stopModel();player.pause();takes=[];sel=-1;render();$("resWrap").hidden=true};
 $("pace").onchange=()=>render();
 $("marks").onchange=e=>$("copy").classList.toggle("nomarks",!e.target.checked);
 $("ownBtn").onclick=()=>$("ownDlg").showModal();$("ownCancel").onclick=()=>$("ownDlg").close();
 $("ownForm").onsubmit=e=>{e.preventDefault();const x=$("ownText").value.trim();if(!x)return;const t=$("ownTitle").value.trim()||(lang==="ja"?"自分の原稿":"My copy"),parts=/[|*]|(^|\s)\/\/?(\s|$)/.test(x)?[]:autoParts(x,lang);
  addCopy(parts.length?{auto:1,...partCopy(t,parts)}:{t,x});$("ownDlg").close();$("ownForm").reset()};
-function freshCopy(){stopGuide();stopModel();player.pause();takes=[];sel=-1;$("resWrap").hidden=true;fillPick();render()}
+function freshCopy(){stopGuide();stopModel();player.pause();takes=[];sel=-1;$("resWrap").hidden=true;fillPick();render();keepLast()}
 function addCopy(c){list().push(c);curBy[lang]=list().length-1;freshCopy()}
 
 // automatic pause marks, and long text cut into parts of about 30 seconds
@@ -498,12 +498,18 @@ async function showNews(force){const lg=lang,i=+$("newsSrc").value||0,s=NEWS[lg]
   $("newsMsg").textContent=items.length?"":L().newsNone;
   $("newsList").innerHTML=items.map((a,k)=>`<button type="button" data-k="${k}">${esc(a.title)}<small>${esc(a.date)} · ${L().part} × ${a.parts.length}</small></button>`).join("")}
  catch(e){if(id===newsReq)$("newsMsg").textContent=L().newsErr}}
-$("newsBtn").onclick=()=>{if(recording)return;$("newsSrc").innerHTML=NEWS[lang].map((s,i)=>`<option value="${i}">${esc(s.n)} · ${esc(s.d)}</option>`).join("");$("newsDlg").showModal();showNews()};
-$("newsSrc").onchange=()=>showNews();$("newsRetry").onclick=()=>showNews(true);
+$("newsBtn").onclick=()=>{if(recording)return;$("newsSrc").innerHTML=NEWS[lang].map((s,i)=>`<option value="${i}">${esc(s.n)} · ${esc(s.d)}</option>`).join("");$("newsSrc").value=Math.max(0,NEWS[lang].findIndex(s=>s.n===(last()[lang]||{}).src));$("newsDlg").showModal();showNews()};
+$("newsSrc").onchange=()=>{keepLast(NEWS[lang][+$("newsSrc").value].n);showNews()};$("newsRetry").onclick=()=>showNews(true);
 $("newsList").onclick=e=>{const b=e.target.closest("button");if(!b)return;const s=NEWS[lang][+$("newsSrc").value||0],a=newsCache[s.u][+b.dataset.k];$("newsDlg").close();
  const old=list().findIndex(c=>c.news&&c.news.url===a.url);if(old>=0){curBy[lang]=old;freshCopy();return}
  addCopy({auto:1,news:{src:s.n,url:a.url,lic:s.lic},...partCopy(a.title,a.parts)})};
 
+const LK="copyTrainer.last.v1",last=()=>{try{return JSON.parse(localStorage.getItem(LK))||{}}catch(e){return{}}};
+function keepLast(src){const l=last(),c=cc();l[lang]={src:src||(l[lang]||{}).src,c:c.sample?{t:c.t,sample:1}:c};try{localStorage.setItem(LK,JSON.stringify(l))}catch(e){}}
+function openLast(){for(const l of["en","ja"]){const c=(last()[l]||{}).c;if(!c)continue;
+ if(c.sample)curBy[l]=Math.max(0,copies[l].findIndex(x=>x.t===c.t));
+ else if(typeof c.x==="string"&&typeof c.t==="string"&&(!c.parts||c.parts[c.k]===c.x)&&(!c.news||/^https:\/\//.test(c.news.url)))curBy[l]=copies[l].push(c)-1}}
+openLast();
 applyText();
 }
 </script>
