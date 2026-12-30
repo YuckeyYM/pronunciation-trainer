@@ -33,7 +33,7 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 </style>
 <header><div class="wrap"><span class="onair">ON AIR</span><h1 data-t="title">Copy reading trainer</h1>
 <div class="lang" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
-<p data-t="sub"></p></div></header>
+<p data-t="sub"></p><p id="ver">Version 1.1 · 2026-12-31</p></div></header>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:20px}
@@ -179,7 +179,9 @@ aside h2{font-size:22px;margin-bottom:10px}
 #snd .go2{background:var(--red);color:#fff;border-color:var(--red)}
 #snd .figs{margin:10px 0 6px}
 .az{margin-top:10px;font-size:15px}
-.az>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.az>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:600;padding:0 16px;margin-bottom:10px;border:1px solid var(--line);border-radius:10px;background:var(--card);list-style:none}
+.az [hidden]{display:none}.az>summary::-webkit-details-marker{display:none}
+.az>summary::after{content:"▾"}.az[open]>summary::after{content:"▴"}
 .az p{margin:0 0 10px;max-width:70ch;color:var(--mute)}
 .az form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:end;max-width:640px}
 .az label{display:grid;gap:4px;font-weight:600}
