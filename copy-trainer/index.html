@@ -55,7 +55,6 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 #copy.nomarks .p{display:none}#copy.nomarks .s{font-weight:500;text-decoration:none}
 #copy .w.done{color:#7d818a}
 #copy .w.now{background:var(--red);color:#fff}
-#copy .w.miss{color:#ff6b70;text-decoration:line-through}
 .sample{font-size:13px;color:#8d9099;margin:14px 0 0}
 .sample a{color:#c9ccd3}
 .parts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px;color:#a7aab2}
@@ -145,11 +144,32 @@ aside h2{font-size:22px;margin-bottom:10px}
 #player{display:block;width:100%;margin-top:12px}
 .heard{font-size:15px;color:var(--mute);margin:14px 0 0}
 .heard q{color:var(--ink)}
+#copy .miss{color:#ff6b70;text-decoration:line-through;cursor:pointer}
+#copy .maybe{color:#f0c36a;text-decoration:underline dotted;text-underline-offset:6px;cursor:pointer}
+#chk{margin:0 0 22px}
+#chk h3{font-size:19px;margin-bottom:4px}
+.csum{margin:0 0 10px;max-width:70ch}
+.clist{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.clist>li{padding:12px 0;border-bottom:1px solid var(--line);scroll-margin:16px}
+.chead{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.chead b{font:700 20px/1.3 Inter,"Noto Sans JP",sans-serif;color:var(--miss);overflow-wrap:anywhere}
+.chead span{flex:none;font-weight:600}
+.clist .maybe .chead b,.clist .same .chead b{color:inherit}
+.cheard{margin:2px 0 6px;color:var(--mute)}
+.cheard q{color:var(--ink)}
+.clist ul{margin:0 0 6px;padding-left:18px}
+.clist small{color:var(--mute);font-size:13px;white-space:nowrap}
+.ctip{margin:0 0 8px;font-weight:600}
+.cplay{display:flex;gap:8px;flex-wrap:wrap}
+.chow{margin-top:10px;font-size:14px;color:var(--mute)}
+.chow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.chow p{margin:0;max-width:75ch}
 </style>
 <div class="wrap res" id="resWrap" hidden>
   <div class="card">
     <h2 id="verdict"></h2>
     <div class="figs" id="figs"></div>
+    <div id="chk"></div>
     <h3 style="font-size:19px;margin-bottom:6px" data-t="pitchH"></h3>
     <div class="pitchbox"><canvas id="pitch"></canvas></div>
     <p class="plegend" data-t="pitchNote"></p>
@@ -250,7 +270,7 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let lang="en";try{if(localStorage.getItem("copyTrainer.lang")==="ja")lang="ja"}catch(e){}
 const copies={en:COPIES.en.map(c=>({...c,sample:true})),ja:COPIES.ja.map(c=>({...c,sample:true}))},curBy={en:0,ja:0};
-let units=[],guideId=null,recording=false,mr=null,stream=null,chunks=[],t0=0,timerId=null,takes=[],sel=-1,sr=null,srText="",srPartial="",speaking=false;
+let units=[],guideId=null,recording=false,mr=null,stream=null,chunks=[],t0=0,timerId=null,takes=[],sel=-1,sr=null,heard=null,t1=0,speaking=false;
 const L=()=>T[lang],list=()=>copies[lang],cc=()=>list()[curBy[lang]];
 const fmt=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
 const PUNC=/[\s、。，．,.!?！？「」『』（）()・…—\-]/g;
@@ -273,8 +293,8 @@ function applyText(){const t=L();document.documentElement.lang=lang;
  $("recBtn").textContent=recording?t.stopRec:t.rec;$("guideBtn").textContent=t.guide;$("listenBtn").textContent=t.listen;
  $("micNote").textContent=canRec()?t.micNote:t.micNo;
  $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;player.pause();takes=[];sel=-1;fillPick();render();drawHist();fillVoices()}
-function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];let h="";
- toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}">${esc(t.w)}</span>${sp}`;units.push(t.w)}});
+function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];setWords(toks);let h="",wx=0;const inner=t=>lang==="ja"?jaWords(t).map(g=>`<span data-x="${wx++}">${esc(g)}</span>`).join(""):esc(t);
+ toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}"${lang==="ja"?"":` data-x="${wx++}"`}>${inner(t.w)}</span>${sp}`;units.push(t.w)}});
  $("copy").innerHTML=h;$("ctitle").textContent=c.t;const n=count();$("cwords").textContent=`${n} ${L().unit}`;
  $("ctarget").textContent=fmt(Math.round(n/+$("pace").value*60));
  const nw=c.news;$("sampleNote").innerHTML=c.sample?esc(L().sampleN):(nw?`${esc(L().newsN)} <a href="${esc(nw.url)}" target="_blank" rel="noopener">${esc(nw.src)}</a> · ${esc(nw.lic)}`:esc(L().ownN))+(c.auto?"<br>"+esc(L().autoN):"");
@@ -323,7 +343,7 @@ if(synth){synth.onvoiceschanged=lateVoices;for(const t of[400,1200,3000])setTime
 // pace guide
 function stopGuide(){clearTimeout(guideId);guideId=null;$("guideBtn").textContent=L().guide}
 function runGuide(){const per=60000/+$("pace").value,toks=parse(cc().x),spans=[...document.querySelectorAll("#copy .w")];let k=0,wi=0;
- spans.forEach(s=>s.classList.remove("done","now","miss"));
+ spans.forEach(s=>s.classList.remove("done","now"));clearMarks();
  const step=()=>{if(k>=toks.length){spans.forEach(s=>s.classList.replace("now","done"));stopGuide();return}
   const t=toks[k++];if(t.p){guideId=setTimeout(step,t.p===2?650:280);return}
   if(wi>0)spans[wi-1].classList.replace("now","done");spans[wi].classList.add("now");spans[wi].scrollIntoView({block:"nearest",behavior:"smooth"});wi++;guideId=setTimeout(step,per*ulen(t.w))};
@@ -336,29 +356,45 @@ const session=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}ca
 const canRec=()=>!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SR)$("srWrap").hidden=false;
+// The speech check keeps every version it is given: the last one is scored, the earlier ones show what it wavered over.
+const newHeard=()=>({on:false,done:[],now:[],trail:[],cuts:[],end:0,err:"",over:null});
+const joinH=rs=>rs.map(r=>r[0]).join(lang==="ja"?"":" ").replace(/\s+/g," ").trim();
+function listenIn(){const h=heard,born=performance.now();let quit;h.over=new Promise(r=>quit=r);
+ try{sr=new SR();const me=sr;sr.lang=L().voice;sr.continuous=true;sr.interimResults=true;sr.maxAlternatives=5;
+  sr.onresult=e=>{h.now=Array.from({length:e.results.length},(_,i)=>{const r=e.results[i];return Array.from({length:r.length||1},(_,q)=>r[q].transcript)});const x=joinH([...h.done,...h.now]);if(x&&x!==h.trail[h.trail.length-1])h.trail.push(x)};
+  sr.onerror=e=>{h.err=e.error||"error"};
+  sr.onend=()=>{if(sr!==me)return;h.done.push(...h.now);h.now=[];const at=(performance.now()-t0)/1000;
+   // Safari can stop listening on its own in the middle of a reading
+   if(recording&&heard===h&&performance.now()-born>400&&h.cuts.length<12&&!/not-allowed|service|language|audio-capture/.test(h.err)){h.cuts.push(at);const q=quit;listenIn();h.over.then(q);return}
+   if(recording)h.end=at;quit()};
+  sr.start()}catch(e){h.err=h.err||e.name||"error";h.end=.01;sr=null;quit()}}
 $("recBtn").onclick=async()=>{if(recording){stopRec();return}
  if(!canRec()){$("micNote").textContent=L().micNo;return}
  stopModel();player.pause();session("play-and-record");
  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){session("auto");$("micNote").textContent=L().micDenied;return}
  const mime=["audio/mp4","audio/webm;codecs=opus","audio/webm"].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||"";
  mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);mr.onstop=finish;mr.start();
- srText="";srPartial="";if(SR&&$("srOn").checked){try{sr=new SR();sr.lang=L().voice;sr.continuous=true;sr.interimResults=true;
-  sr.onresult=e=>{let fin="",tmp="";for(let i=0;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+(lang==="ja"?"":" ");else tmp+=r[0].transcript}srText=fin;srPartial=tmp};sr.onerror=()=>{};sr.start()}catch(e){sr=null}}
- recording=true;t0=performance.now();$("timer").classList.add("live");$("recBtn").textContent=L().stopRec;$("recBtn").classList.add("stop");$("resWrap").hidden=true;
- document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("done","now","miss"));
+ heard=newHeard();if(SR&&$("srOn").checked){heard.on=true;if(lang==="en")loadCMU()}
+ recording=true;t0=performance.now();if(heard.on)listenIn();$("timer").classList.add("live");$("recBtn").textContent=L().stopRec;$("recBtn").classList.add("stop");$("resWrap").hidden=true;
+ document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("done","now"));clearMarks();
  timerId=setInterval(()=>{$("timer").textContent=fmt((performance.now()-t0)/1000)},250)};
-function stopRec(){recording=false;clearInterval(timerId);stopGuide();$("timer").classList.remove("live");$("recBtn").textContent=L().analyzing;$("recBtn").disabled=true;$("recBtn").classList.remove("stop");
+function stopRec(){recording=false;t1=performance.now();clearInterval(timerId);stopGuide();$("timer").classList.remove("live");$("recBtn").textContent=L().analyzing;$("recBtn").disabled=true;$("recBtn").classList.remove("stop");
  if(sr)try{sr.stop()}catch(e){}
  try{mr.stop()}catch(e){finish()}stream&&stream.getTracks().forEach(t=>t.stop())}
 async function finish(){session("playback");const blob=new Blob(chunks,{type:(mr&&mr.mimeType)||"audio/mp4"});let a=null;
  try{a=await analyze(blob)}catch(e){a=null}
- await new Promise(r=>setTimeout(r,300));
- const said=(srText+(srPartial||"")).trim(),cmp=said?compare(said):null;
- const dur=a&&a.speak>1?a.speak:(performance.now()-t0)/1000,rate=Math.round(count()/dur*60);
- const take={n:takes.length+1,blob,url:URL.createObjectURL(blob),ext:/webm/.test(blob.type)?"webm":"m4a",a,rate,dur,said,cmp};
+ const wait=ms=>new Promise(r=>setTimeout(r,ms)),h=heard;
+ if(h.on){await Promise.race([Promise.all([h.over,wait(300)]),wait(1500)]);if(lang==="en"&&!CMU)await Promise.race([loadCMU(),wait(2500)])}
+ const all=[...h.done,...h.now],said=joinH(all),other=new Set();
+ all.forEach((r,i)=>r.slice(1).forEach(x=>other.add(joinH(all.map((q,j)=>j===i?[x]:q)))));
+ const tr=h.trail.slice(0,-1),st=Math.max(1,Math.ceil(tr.length/30));for(let i=tr.length-1;i>=0;i-=st)other.add(tr[i]);other.delete(said);
+ const dur=a&&a.speak>1?a.speak:(t1-t0)/1000,rate=Math.round(count()/dur*60);
+ const take={n:takes.length+1,blob,url:URL.createObjectURL(blob),ext:/webm/.test(blob.type)?"webm":"m4a",a,rate,dur,said,sr:{on:h.on,err:h.err,cuts:h.cuts,end:h.end,other:[...other].slice(0,45)}};
+ const check=()=>{if(!said)return;take.chk=evaluate(take);take.cmp={acc:take.chk.exact}};check();
  takes.push(take);sel=takes.length-1;
  $("recBtn").disabled=false;$("recBtn").textContent=L().rec;showTake();
- saveHist({lang,t:cc().t,r:rate,u:L().rate,st:a?a.range:null,acc:cmp?cmp.acc:null,d:new Date().toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})})}
+ if(said&&lang==="en"&&!CMU&&cmuP)cmuP.then(()=>{if(CMU&&takes[sel]===take&&lang==="en"){check();showTake(true)}});
+ saveHist({lang,t:cc().t,r:rate,u:L().rate,st:a?a.range:null,acc:take.cmp?take.cmp.acc:null,d:new Date().toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"})})}
 
 // pitch analysis
 async function analyze(blob){const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();
@@ -381,9 +417,10 @@ async function analyze(blob){const AC=window.AudioContext||window.webkitAudioCon
  const voiced=[];for(let f=0;f<nF;f++)if(sm[f])voiced.push(sm[f]);
  const speechIdx=[];for(let f=0;f<nF;f++)if(rms[f]>=thr)speechIdx.push(f);
  const first=speechIdx[0]??0,lastF=speechIdx[speechIdx.length-1]??0;
- const pauses=[];let run=0;for(let f=first;f<=lastF;f++){if(rms[f]<thr)run++;else{if(run>=15)pauses.push([(f-run)*.02,f*.02]);run=0}}
+ const pauses=[],gaps=[];let run=0;for(let f=first;f<=lastF;f++){if(rms[f]<thr)run++;else{if(run>=15)pauses.push([(f-run)*.02,f*.02]);if(run>=7)gaps.push([(f-run)*.02,f*.02]);run=0}}
  let med=0,range=0;if(voiced.length>10){const v=[...voiced].sort((a,b)=>a-b);med=v[v.length>>1];const st=v.map(h=>12*Math.log2(h/med));range=Math.round((st[Math.floor(st.length*.9)]-st[Math.floor(st.length*.1)])*10)/10}
- return{f0:sm,hop:.02,med,range,pauses,speak:(lastF-first)*.02,start:first*.02,end:lastF*.02,dur:nF*.02}}
+ const lv=speechIdx.map(f=>rms[f]).sort((a,b)=>a-b),level=lv.length?20*Math.log10(lv[lv.length>>1]):0;
+ return{f0:sm,rms,thr,gaps,level,hop:.02,med,range,pauses,speak:(lastF-first)*.02,start:first*.02,end:lastF*.02,dur:nF*.02}}
 
 function drawPitch(a){const cv=$("pitch"),W=cv.clientWidth,H=cv.clientHeight,dpr=window.devicePixelRatio||1;cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,W,H);
  if(!a||!a.med){g.fillStyle="#8d9099";g.font="14px Inter,sans-serif";g.fillText("—",10,24);return}
@@ -397,23 +434,22 @@ function drawPitch(a){const cv=$("pitch"),W=cv.clientWidth,H=cv.clientHeight,dpr
  g.stroke()}
 let ro=new ResizeObserver(()=>{if(sel>=0&&!$("resWrap").hidden)drawPitch(takes[sel].a)});ro.observe($("pitch"));
 
-function showTake(){const k=takes[sel],t=L(),tgt=+$("pace").value,a=k.a;
- document.querySelectorAll("#copy .w").forEach(s=>s.classList.remove("miss"));
- if(k.cmp)k.cmp.miss.forEach(i=>document.querySelector(`#copy .w[data-i="${i}"]`)?.classList.add("miss"));
+function showTake(stay){const k=takes[sel],t=L(),tgt=+$("pace").value,a=k.a;
+ drawMarks();
  const ok=Math.abs(k.rate-tgt)<=t.tol;
  $("verdict").textContent=ok?(k.cmp&&k.cmp.acc<90?t.vWords:t.vGood):k.rate>tgt?t.vFast:t.vSlow;
  const rg=a?a.range:0,ri=rg<5?0:rg<12?1:2;
  $("figs").innerHTML=`<div class="fig ${ok?"good":"bad"}"><b>${k.rate}</b><span>${t.rateLong} · ${t.target} ${tgt}</span></div>`+
   (a&&a.med?`<div class="fig ${ri===0?"bad":"good"}"><b>${rg}</b><span>${t.range} · ${t.rangeHint[ri]}</span></div><div class="fig"><b>${a.pauses.length}</b><span>${t.pauses}</span></div>`:"")+
-  `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.cmp?`<div class="fig ${k.cmp.acc>=95?"good":k.cmp.acc<85?"bad":""}"><b>${k.cmp.acc}%</b><span>${t.acc}</span></div>`:"");
+  `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.chk&&k.chk.score!=null?`<div class="fig ${k.chk.score>=95?"good":k.chk.score<85?"bad":""}"><b>${k.chk.score}${lang==="ja"?t.pts:""}</b><span>${t.score}${lang==="ja"?"":" out of 100"} · ${t.exact} ${k.cmp.acc}%</span></div>`:"");drawCheck();
  $("heard").innerHTML=k.said?`${t.heard} <q>${esc(k.said)}</q>`:"";
  const sv=$("saveTake");sv.href=k.url;sv.download=`copy-take-${k.n}.${k.ext}`;
- player.pause();player.src=k.url;note(k.blob.size?"":t.noAudio);
- $("takes").innerHTML=takes.length>1?takes.map((x,i)=>`<button data-k="${i}" aria-pressed="${i===sel}">${t.take} ${x.n} · ${x.rate} ${t.rate}</button>`).join(""):"";
- $("resWrap").hidden=false;drawPitch(a);$("resWrap").scrollIntoView({behavior:"smooth",block:"start"})}
+ if(!stay){player.pause();player.src=k.url;note(k.blob.size?"":t.noAudio)}
+ $("takes").innerHTML=takes.length>1?takes.map((x,i)=>`<button data-k="${i}" aria-pressed="${i===sel}">${t.take} ${x.n} · ${x.rate} ${t.rate}${x.chk&&x.chk.score!=null?` · ${x.chk.score} ${t.pts}`:""}</button>`).join(""):"";
+ $("resWrap").hidden=false;drawPitch(a);if(!stay)$("resWrap").scrollIntoView({behavior:"smooth",block:"start"})}
 $("takes").onclick=e=>{const b=e.target.closest("button");if(!b)return;sel=+b.dataset.k;showTake()};
 const player=$("player"),note=m=>{$("playNote").textContent=m};
-function playTake(msg){session("playback");player.muted=false;try{player.currentTime=0}catch(e){}note(msg||L().nowMe);player.play().catch(e=>{if(e.name!=="AbortError")note(L().playErr)})}
+function playTake(msg){clearInterval(spanTm);session("playback");player.muted=false;try{player.currentTime=0}catch(e){}note(msg||L().nowMe);player.play().catch(e=>{if(e.name!=="AbortError")note(L().playErr)})}
 player.onended=()=>note("");player.onpause=()=>{if(!speaking)note("")};
 player.onerror=()=>{if(sel>=0)note(takes[sel].blob.size?L().playErr:L().noAudio)};
 $("playMe").onclick=()=>{if(sel<0)return;stopModel();playTake()};
@@ -422,17 +458,237 @@ $("abBtn").onclick=()=>{if(sel<0)return;stopModel();player.pause();session("play
  player.muted=true;const ready=Promise.race([player.play().then(()=>{player.pause()}).catch(()=>{}),new Promise(r=>setTimeout(r,1000))]).then(()=>{player.muted=false});
  const k=sel;speakModel(ok=>{const id=modelId;ready.then(()=>setTimeout(()=>{if(id===modelId&&sel===k&&!recording&&!$("resWrap").hidden)playTake(ok?"":L().noModel)},500))});note(L().nowModel)};
 
-// word compare
+// word check: what the browser's speech recognition wrote down is compared with the copy, and each word that differs gets a score and a reason.
+// Nothing here scores the sound itself. Speed, gaps and loudness come from the recording; where a word sits in it is worked out from pauses and word length.
+Object.assign(T.en,{chkH:"Words that didn't come through",chkOK:"Every word came through as written.",chkOff:"Turn on \"Speech check (words)\" before you record to get each word scored, with the reason.",
+ chkNone:"Speech check didn't return any words this time, so there is nothing to score. Record once more.",chkBlocked:"Speech check isn't allowed or available in this browser, so the words can't be scored. Try Safari, and allow speech recognition.",
+ score:"clarity score",exact:"words heard as written",pts:"pts",nBad:n=>`${n} ${n===1?"place":"places"} to check. Red words came out differently or not at all. Yellow ones were close or can't be judged. Tap one in the copy to jump to it.`,
+ fastSum:(f,s)=>`Where you read faster than your own average, ${f}% of the words came through. Elsewhere, ${s}%.`,
+ heardAs:"Heard as",nothing:"Nothing was written down here",skipL:"not scored",mine:"yours",playMine:"▶ My voice",playModel:"▶ Model, slower",
+ src:{rec:"from the recording",txt:"from the words heard",est:"estimate"},
+ r:{seen:["txt","The right word was among the recognizer's guesses, so your sound was probably close. Say it a little more clearly."],
+  skip:["rec","There isn't enough time in the recording for these words. You probably skipped them."],
+  voiced:["rec","The recording has sound here for long enough, but it wasn't recognized as words. The sounds were probably blurred."],
+  none:["est","Either skipped or said too lightly to pick up. Play your voice to tell which."],
+  joined:["txt","The words ran together and came out as something else. Leave a clear edge between them."],
+  other:["txt","It came out as a different word. Play your voice next to the model."],
+  cut:["est","Speech check stopped writing around here, so this can't be judged. It may well have been fine."],
+  same:["est","This may only be a different spelling of the same sound."]},
+ fast:p=>`This stretch was about ${p}% faster than your own average.`,quiet:"Your voice was clearly quieter around here than in the rest.",
+ dSub:(a,b)=>`${a} came across as ${b}.`,dDel:a=>`${a} didn't come through.`,dEnd:a=>`The last sound, ${a}, didn't come through.`,dIns:a=>`An extra ${a} was heard.`,
+ tSmall:"It's a small word, so it can be light, but give it its own short beat.",beats:(n,k)=>n===1?"One beat. Hold the vowel a touch longer.":`${n} beats, strongest on beat ${k}. Stretch that one and the rest can stay quick.`,tSlow:"Slow down for this phrase only, then pick the pace up again.",
+ how:"How to read this score",howT:"The score compares your copy with what the browser's speech recognition wrote down. For English, differing words are compared by their dictionary pronunciation. Speed and loudness are measured from your recording, but the place of each word in it is an estimate. The recognizer also makes mistakes and guesses from context, so a red word is not proof of bad pronunciation, and a word that isn't red is not proof of a good one. The recognizer belongs to your browser, and its maker may process your voice on its servers.",
+ noDict:"The pronunciation dictionary didn't load, so sounds aren't compared this time."});
+Object.assign(T.ja,{chkH:"聞き取れなかった語の採点",chkOK:"すべての語が原稿どおりに聞き取れました。",chkOff:"録音の前に「音声チェック（文字）」をオンにすると、語ごとの点と理由が出ます。",
+ chkNone:"今回は音声チェックから文字が返ってこなかったため、採点できません。もう一度録音してください。",chkBlocked:"このブラウザでは音声チェックが許可されていないか使えないため、採点できません。Safari で開き、音声認識を許可してください。",
+ score:"聞き取り点",exact:"原稿どおりに聞き取れた割合",pts:"点",nBad:n=>`確かめたい所が${n}か所あります。赤は別の言葉になったか聞こえなかった語、黄色は惜しい語か判定できない語です。原稿の中の語を押すと、説明に移ります。`,
+ fastSum:(f,s)=>`自分の平均より速く読んだ所では${f}%、それ以外では${s}%が聞き取れました。`,
+ heardAs:"聞こえた言葉",nothing:"ここは何も文字になっていません",skipL:"採点の対象外",playMine:"▶ 自分の声",playModel:"▶ 手本（ゆっくり）",
+ src:{rec:"録音から",txt:"聞き取り結果から",est:"推定"},
+ r:{seen:["txt","聞き取りの候補には正しい語も入っていたので、音は近かったようです。もう少しはっきり言いましょう。"],
+  skip:["rec","録音には、この部分を言うだけの時間がありません。読み飛ばした可能性が高いです。"],
+  voiced:["rec","録音には十分な長さの声がありますが、言葉として聞き取れていません。音がつぶれている可能性があります。"],
+  none:["est","読み飛ばしたか、弱くて拾えなかったかのどちらかです。自分の声を再生すると分かります。"],
+  joined:["txt","前後の語がくっついて、別の言葉に聞こえています。語の切れ目をはっきりさせましょう。"],
+  other:["txt","別の言葉として聞き取られています。"],
+  cut:["est","この辺りで音声チェックの文字が途切れているため、判定できません。発音に問題がないこともあります。"],
+  homo:["est","漢字が違うだけで読みが同じなら、発音は合っています。"],
+  same:["est","同じ読みで、書き方が違うだけかもしれません。"]},
+ fast:p=>`この辺りは、自分の平均より約${p}%速く読んでいます。`,quiet:"この辺りの声は、ほかより明らかに小さめです。",
+ dSub:(a,b)=>`「${a}」が「${b}」に聞こえています。`,dDel:a=>`「${a}」が聞こえていません。`,
+ jLong:"伸ばす音は、もう1拍分しっかり伸ばします。",jTsu:"小さい「っ」は、1拍分だけ息を止めます。",jN:"「ん」にも1拍分の長さを取ります。",jSmall:"小さい「ゃ・ゅ・ょ」は、前の音と一息で言います。",jPart:"助詞は弱くてかまいませんが、消えないように軽く添えます。",jVoice:"濁る音と濁らない音の差をはっきり付けます。",jR:"ら行は、舌先で上あごを軽く1回はじきます。",
+ tSlow:"この部分だけ少しゆっくり、口を大きめに動かして読み、そのあと元の速さに戻しましょう。",
+ how:"この点の見方",howT:"原稿と、ブラウザの音声認識が書き取った文字を比べた点です。日本語は文字どうしの比較です。速さと声の大きさは録音から測っていますが、語が録音のどこにあるかは推定です。音声認識は聞き間違えたり、前後の文脈から補ったりします。そのため、赤い語が必ず発音の悪い語とは限らず、赤くない語の発音が良いとも言い切れません。音声認識はブラウザの機能で、声が提供元のサーバーで処理されることがあります。"});
+
+// Japanese is cut into short words, with particles and endings kept on the word before.
+const NUMCH=/^[0-9０-９.,，．〇一二三四五六七八九十百千万億兆%％]+$/,HIRA=/^[ぁ-ゖー]+$/;
+let segJA=null;try{segJA=new Intl.Segmenter("ja",{granularity:"word"})}catch(e){}
+function jaWords(s){if(!segJA)return[s];const out=[];let num=false;
+ for(const{segment:g}of segJA.segment(s)){const prev=out[out.length-1],n=NUMCH.test(g),stop=prev&&/[、。！？」』）]$/.test(prev);
+  if(prev&&!stop&&(HIRA.test(g)||!g.replace(PUNC,"")||n&&num||num&&/^[台円年月日時分秒人社本件回度位歳倍個字ドル]/.test(g)))out[out.length-1]+=g;else out.push(g);num=n}
+ if(out.length>1&&HIRA.test(out[0])&&out[0].length<2){out[1]=out[0]+out[1];out.shift()}
+ return out}
+let words=[]; // {t: text, p: 2 sentence end, 1 short pause, 0 none after it}
+function setWords(toks){words=[];toks.forEach(t=>{if(t.p){const w=words[words.length-1];if(w)w.p=Math.max(w.p,t.p)}else(lang==="ja"?jaWords(t.w):[t.w]).forEach(x=>words.push({t:x,p:/[。.!?！？]["”’)」』]*$/.test(x)?2:/[、,;:，—–]["”’)」』]*$/.test(x)?1:0}))})}
+
+// numbers and spellings that sound the same are made equal on both sides
 const ONES="zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" "),TENS="  twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
-function n2w(n){if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");if(n<1000)return ONES[Math.floor(n/100)]+" hundred"+(n%100?" "+n2w(n%100):"");if(n<1e6)return n2w(Math.floor(n/1000))+" thousand"+(n%1000?" "+n2w(n%1000):"");return String(n)}
-const normEN=s=>s.toLowerCase().replace(/%/g," percent").replace(/[’']/g,"").replace(/-/g," ").replace(/\d+/g,d=>" "+n2w(+d)+" ").replace(/[^a-z\s]/g," ").split(/\s+/).filter(Boolean);
-const normJA=s=>[...s.normalize("NFKC").replace(PUNC,"")];
-function compare(said){const norm=lang==="ja"?normJA:normEN,ref=[];units.forEach((w,i)=>norm(w).forEach(p=>ref.push({p,i})));const hyp=norm(said);
- const n=ref.length,m=hyp.length,M=Array.from({length:n+1},()=>new Uint16Array(m+1));
- for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)M[i][j]=ref[i].p===hyp[j]?M[i+1][j+1]+1:Math.max(M[i+1][j],M[i][j+1]);
- const hit=new Set();let i=0,j=0;while(i<n&&j<m){if(ref[i].p===hyp[j]){hit.add(i);i++;j++}else if(M[i+1][j]>=M[i][j+1])i++;else j++}
- const tot={},got={};ref.forEach((r,k)=>{tot[r.i]=(tot[r.i]||0)+1;if(hit.has(k))got[r.i]=(got[r.i]||0)+1});
- return{acc:n?Math.round(hit.size/n*100):0,miss:Object.keys(tot).map(Number).filter(u=>lang==="ja"?(got[u]||0)/tot[u]<.6:!got[u])}}
+function n2w(n){if(n<20)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"");if(n<1000)return ONES[Math.floor(n/100)]+" hundred"+(n%100?" "+n2w(n%100):"");
+ for(const[v,w]of[[1e12,"trillion"],[1e9,"billion"],[1e6,"million"],[1e3,"thousand"]])if(n>=v)return n2w(Math.floor(n/v))+" "+w+(n%v?" "+n2w(n%v):"");return String(n)}
+const ORD={one:"first",two:"second",three:"third",five:"fifth",eight:"eighth",nine:"ninth",twelve:"twelfth"};
+const ordW=n=>n2w(n).replace(/[a-z]+$/,w=>ORD[w]||(w.endsWith("y")?w.slice(0,-1)+"ieth":w+"th"));
+const MONEY={"$":"dollars","¥":"yen","£":"pounds","€":"euros"};
+const normEN=s=>s.toLowerCase().replace(/[’‘]/g,"'").replace(/(\d),(?=\d{3})/g,"$1").replace(/([$¥£€])(\d+(?:\.\d+)?)((?:\s*(?:hundred|thousand|million|billion|trillion))?)/g,(m,c,n,u)=>`${n}${u} ${MONEY[c]}`).replace(/%/g," percent").replace(/\bper cent\b/g,"percent").replace(/&/g," and ")
+ .replace(/(\d+)(st|nd|rd|th)\b/g,(m,d)=>" "+ordW(+d)+" ").replace(/(\d+)\.(\d+)/g,(m,a,b)=>` ${n2w(+a)} point ${[...b].map(d=>ONES[d]).join(" ")} `).replace(/\d+/g,d=>" "+n2w(+d)+" ")
+ .replace(/[^a-z'\s]/g," ").split(/\s+/).map(w=>w.replace(/^'+|'+$/g,"")).filter(Boolean);
+const VAR=[["けさ","今朝"],["わたし","私"],["ひとつ","一つ"],["ふたつ","二つ"],["ひとり","一人"],["ふたり","二人"],["下さい","ください"],["致し","いたし"],["出来","でき"],["更に","さらに"],["又は","または"],["既に","すでに"],["全て","すべて"],["様々","さまざま"],["事","こと"],["為","ため"],["時","とき"],["頃","ころ"],["等","など"],["中々","なかなか"],["良い","よい"],["無い","ない"],["置く","おく"],["渡","わた"]];
+const VMAP=new Map(VAR),KNUM="[0-9〇一二三四五六七八九十百千](?:[0-9〇一二三四五六七八九十百千万億兆]|,(?=[0-9]{3})|\\.(?=[0-9]))*",JP=new RegExp(VAR.map(v=>v[0]).join("|")+"|"+KNUM+"|%|[\\s\\S]","gu");
+function kanjiNum(m){let tot=0,sec=0,cur="";const v=()=>cur===""?0:+cur;for(const c of m.replace(/,/g,"")){const d="〇一二三四五六七八九".indexOf(c),u={十:10,百:100,千:1000}[c],b={万:1e4,億:1e8,兆:1e12}[c];
+  if(d>=0)cur+=d;else if(u){sec+=(cur===""?1:v())*u;cur=""}else if(b){tot+=((sec+v())||1)*b;sec=0;cur=""}else cur+=c}
+ return String(Math.round((tot+sec+v())*1000)/1000)}
+const kata=s=>s.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+// each piece of the text as written, with the characters it is compared by
+const jaPieces=s=>(s.normalize("NFKC").match(JP)||[]).map(raw=>({raw,n:[...kata(VMAP.get(raw)||(raw==="%"?"パーセント":raw)).replace(new RegExp(KNUM,"g"),kanjiNum).replace(PUNC,"")]}));
+const normJA=s=>jaPieces(s).flatMap(p=>p.n);
+const norm=s=>lang==="ja"?normJA(s):normEN(s);
+
+// English pronunciations: the CMU dictionary, fetched once when a check is used
+let CMU=null,cmuP=null;
+const loadCMU=()=>cmuP||(cmuP=import("https://cdn.jsdelivr.net/npm/cmu-pronouncing-dictionary@3.0.0/index.js").then(m=>{CMU=m.dictionary;simMemo.clear()}).catch(()=>{cmuP=null}));
+function prons(w){if(!CMU)return[];const o=[];for(const k of[w,w+"(2)",w+"(3)",w+"(4)"])if(Object.hasOwn(CMU,k))o.push(CMU[k].split(" "));
+ if(!o.length&&/'s$/.test(w))for(const p of prons(w.slice(0,-2)))o.push([...p,/^(P|T|K|F|TH)$/.test(p[p.length-1])?"S":"Z"]);return o}
+const bare=p=>p.replace(/\d/,""),isV=p=>/^[AEIOU]/.test(p);
+const NEAR=[["L","R"],["B","V"],["S","TH"],["Z","DH"],["D","DH"],["T","TH"],["S","SH"],["Z","JH"],["ZH","JH"],["CH","T"],["T","D"],["P","B"],["K","G"],["S","Z"],["F","V"],["F","HH"],["N","NG"],["N","M"],["F","TH"],["W","V"],["CH","SH"]],nearSet=new Set(NEAR.flatMap(([a,b])=>[a+b,b+a]));
+const phCost=(a,b)=>{a=bare(a);b=bare(b);return a===b?0:isV(a)&&isV(b)||nearSet.has(a+b)?.5:1.4};
+
+// cheapest way to turn one list into the other; to[i] is the place in b matched with a[i], or -1
+function align(a,b,cost,gap){const n=a.length,m=b.length,W=m+1,D=new Float32Array((n+1)*W);
+ for(let i=n;i>=0;i--)for(let j=m;j>=0;j--){if(i===n&&j===m)continue;let v=1e9;if(i<n&&j<m)v=cost(a[i],b[j])+D[(i+1)*W+j+1];if(i<n)v=Math.min(v,gap+D[(i+1)*W+j]);if(j<m)v=Math.min(v,gap+D[i*W+j+1]);D[i*W+j]=v}
+ const to=new Int32Array(n).fill(-1);let i=0,j=0;while(i<n&&j<m){const v=D[i*W+j];if(Math.abs(v-cost(a[i],b[j])-D[(i+1)*W+j+1])<1e-3){to[i]=j;i++;j++}else if(Math.abs(v-gap-D[(i+1)*W+j])<1e-3)i++;else j++}
+ return{to,d:D[0]}}
+const likeness=(a,b,cost,gap)=>a.length&&b.length?Math.max(0,1-align(a,b,cost,gap).d/Math.max(a.length,b.length)):0;
+const chars=(a,b)=>a===b?0:1.2,simMemo=new Map();
+// how alike two runs of words sound (dictionary), or look where a word isn't in the dictionary; 0 to 1
+function phoneRun(ws){let o=[[]];for(const w of ws){const p=prons(w);if(!p.length)return null;o=o.flatMap(h=>p.slice(0,2).map(q=>[...h,...q])).slice(0,6)}return o}
+function simEN(a,b){const k=a.join(" ")+"|"+b.join(" ");if(simMemo.has(k))return simMemo.get(k);const A=phoneRun(a),B=phoneRun(b);let s=0;
+ if(A&&B)for(const x of A)for(const y of B)s=Math.max(s,likeness(x,y,phCost,.8));else s=likeness([...a.join("").replace(/'/g,"")],[...b.join("").replace(/'/g,"")],chars,.8);simMemo.set(k,s);return s}
+const LONG=[[/\bcan't\b/g,"can not"],[/\bcannot\b/g,"can not"],[/\bwon't\b/g,"will not"],[/n't\b/g," not"],[/'re\b/g," are"],[/'ll\b/g," will"],[/'ve\b/g," have"],[/\bi'm\b/g,"i am"],[/\b(it|that|he|she|there|what|here)'s\b/g,"$1 is"],[/\bgonna\b/g,"going to"]];
+const longer=s=>LONG.reduce((x,[a,b])=>x.replace(a,b),s);
+const sameEN=(a,b)=>{const x=a.join(" "),y=b.join(" ");return x.replace(/[' ]/g,"")===y.replace(/[' ]/g,"")||longer(x)===longer(y)||!!CMU&&a.every(w=>prons(w).length)&&b.every(w=>prons(w).length)&&simEN(a,b)>=.999};
+
+// match the copy with one version of what was heard
+function match(ref,hyp){const ja=lang==="ja",strip=s=>s.replace(/'/g,"");
+ const{to}=ja?align(ref.map(r=>r.p),hyp,(a,b)=>a===b?0:.95,.5):align(ref.map(r=>r.p),hyp,(a,b)=>strip(a)===strip(b)?0:1-.55*simEN([a],[b]),.6);
+ return{to,ok:ref.map((r,i)=>to[i]>=0&&(ja?r.p===hyp[to[i]]:strip(r.p)===strip(hyp[to[i]])))}}
+
+function evaluate(k){const ja=lang==="ja",ref=[],pieces=ja?jaPieces(k.said):[],hyp=ja?[]:normEN(k.said),from=[];
+ if(ja)pieces.forEach((p,i)=>p.n.forEach(c=>{hyp.push(c);from.push(i)}));
+ words.forEach((w,x)=>norm(w.t).forEach(p=>ref.push({p,x})));
+ const{to,ok}=match(ref,hyp),n=ref.length,maybe=new Uint8Array(n);
+ // runs that differ: the same sound in another spelling is not a miss
+ const span=(a,b)=>{let l=a-1;while(l>=0&&!ok[l])l--;let h=b;while(h<n&&!ok[h])h++;return[l<0?0:to[l]+1,h<n?to[h]:hyp.length]};
+ for(let a=0;a<n;a++){if(ok[a])continue;let b=a;while(b<n&&!ok[b])b++;const[l,h]=span(a,b),R=ref.slice(a,b).map(r=>r.p),H=hyp.slice(l,h);
+  if(!ja){if(H.length&&sameEN(R,H))for(let i=a;i<b;i++)ok[i]=true;else for(let i=a;i<b;i++)if(to[i]>=0&&sameEN([ref[i].p],[hyp[to[i]]]))ok[i]=true}
+  else{const kan=x=>x.some(c=>/\p{Script=Han}/u.test(c)),kana=x=>x.length>0&&x.every(c=>/[ぁ-ゖー]/.test(c)),mix=kan(R)&&kana(H)&&H.length>=R.length&&H.length<=R.length*4||kana(R)&&kan(H)&&H.length<=R.length&&R.length<=H.length*4;
+   if(mix)for(let i=a;i<b;i++)maybe[i]=1;
+   // 値上がり and 値上り: kana inside a kanji word that the other spelling leaves out
+   else if(!H.length&&b<n&&kana(R)&&a>0&&ref[a-1].x===ref[b].x&&/\p{Script=Han}/u.test(ref[a-1].p)&&new RegExp("\\p{Script=Han}"+R.join("")+"(\\p{Script=Han}|[りげいきちみ])|\\p{Script=Han}(?=[りげいきちみえけしせ])"+R.join("")+"[はがをもにのでと]","u").test(kata(words[ref[a].x].t)))for(let i=a;i<b;i++)ok[i]=true}
+  a=b}
+ const W=words.map((w,x)=>({x,r:[]}));ref.forEach((r,i)=>W[r.x].r.push(i));
+ const bad=W.filter(w=>w.r.length&&w.r.some(i=>!ok[i])),isBad=x=>W[x].r.some(i=>!ok[i]);
+ // rows: a word on its own where something like it was heard, else neighbours together
+ const rows=[],pairSim=w=>w.r.map(i=>ok[i]?1:to[i]>=0?(ja?0:simEN([ref[i].p],[hyp[to[i]]])):0),used=new Set();
+ const heardOf=(a,b)=>{const[l,h]=span(a,b);return ja?(h>l?pieces.slice(from[l],from[h-1]+1).map(p=>p.raw).join("").replace(/\s/g,""):""):hyp.slice(l,h).join(" ")};
+ for(let q=0;q<bad.length;q++){const w=bad[q],a=w.r[0],b=w.r[w.r.length-1]+1;
+  let e=q;while(e+1<bad.length&&bad[e+1].x===bad[e].x+1&&!ok[bad[e].r[bad[e].r.length-1]]&&!ok[bad[e+1].r[0]])e++;
+  const run=bad.slice(q,e+1),ra=a,rb=run[run.length-1].r[run[run.length-1].r.length-1]+1;
+  if(!ja&&run.length<5&&!ok[ra]){const[l,h]=span(ra,rb),H=hyp.slice(l,h),R=ref.slice(ra,rb).map(r=>r.p);
+   if(H.length&&H.length!==R.length&&H.length<R.length+3){const s=simEN(R,H);if(s>=.6&&s>Math.max(...run.map(v=>Math.min(...pairSim(v))))){rows.push({xs:run.map(v=>v.x),heard:H.join(" "),h:H,ref:R,s,joined:run.length>1});q=e;continue}}}
+  const sims=pairSim(w),hit=ja?w.r.some(i=>ok[i]):sims.some(s=>s>=.4);
+  if(hit){const s=sims.reduce((x,y)=>x+y,0)/sims.length;
+   if(ja)rows.push({xs:[w.x],heard:heardOf(a,b),ref:w.r.filter(i=>!ok[i]).map(i=>ref[i].p),full:w.r.map(i=>ref[i].p),s,maybe:w.r.every(i=>ok[i]||maybe[i]),lost:w.r.filter(i=>!ok[i])});
+   else{const js=w.r.filter(i=>to[i]>=0&&(ok[i]||sims[w.r.indexOf(i)]>=.4)).map(i=>to[i]);js.forEach(j=>used.add(j));rows.push({xs:[w.x],heard:js.map(j=>hyp[j]).join(" "),h:js.map(j=>hyp[j]),ref:w.r.map(i=>ref[i].p),s})}
+   continue}
+  let g=q;while(g+1<=e&&!(ja?bad[g+1].r.some(i=>ok[i]):pairSim(bad[g+1]).some(s=>s>=.4)))g++;
+  const last=bad[g],ge=last.r[last.r.length-1]+1,R=ref.slice(a,ge).map(r=>r.p);let heard,H=[];
+  if(ja){heard=heardOf(a,ge);H=normJA(heard)}else{const js=[];for(let i=a;i<ge;i++)if(to[i]>=0)js.push(to[i]);
+   if(js.length)H=hyp.slice(Math.min(...js),Math.max(...js)+1);else{const[l,h]=span(a,ge);let L0=l;for(let i=a-1;i>=0&&!ok[i];i--)if(to[i]>=0){L0=Math.max(L0,to[i]+1);break}let H0=h;for(let i=ge;i<n&&!ok[i];i++)if(to[i]>=0){H0=Math.min(H0,to[i]);break}H=hyp.slice(L0,Math.max(L0,H0))}heard=H.join(" ")}
+  const xs=bad.slice(q,g+1).map(v=>v.x);
+  rows.push({xs,heard,h:H,ref:R,s:H.length?(ja?likeness(R,H,chars,.7):simEN(R,H)):0,maybe:ja&&xs.every(x=>W[x].r.every(i=>ok[i]||maybe[i]))});q=g}
+ const place=k.a?placeWords(k.a,ref,W,rows.filter(r=>!r.heard).map(r=>r.xs)):null;
+ // other versions the recognizer held on the way
+ const seen=new Set();for(const v of k.sr.other){const m=match(ref,norm(v));for(const w of bad)if(!seen.has(w.x)&&w.r.every(i=>m.ok[i])&&(w.r[0]>0&&m.ok[w.r[0]-1]||m.ok[w.r[w.r.length-1]+1]))seen.add(w.x)}
+ let lastOK=-1;ok.forEach((v,i)=>{if(v)lastOK=ref[i].x});
+ const med=k.a?k.a.level:0;
+ for(const r of rows){const f=r.xs[0],l=r.xs[r.xs.length-1];r.text=words.slice(f,l+1).map(w=>w.t).join(ja?"":" ").replace(/^["“‘「『(（]+|[、。，．,.!?！？;:"”’」』)）]+$/g,"");
+  if(place){const P=place.at;r.t0=P[f].t0;r.t1=P[l].t1;r.rel=r.xs.reduce((s,x)=>s+P[x].rel,0)/r.xs.length;
+   const lv=levelOf(k.a,r.t0,r.t1);r.quiet=lv!=null&&lv<med-7}
+  const cut=k.sr.end&&f>lastOK&&!r.heard&&(!place||r.t1>k.sr.end-.8)||place&&!r.heard&&k.sr.cuts.some(c=>c>r.t0-.8&&c<r.t1+1);
+  const time=!r.heard&&place&&!cut?(place.room.get(f)||[0,0])[1]:0;
+  // a long silent tail with voice in the recording is the recognizer giving up, not a run of bad words
+  const quit=!r.heard&&l>=words.length-2&&time>=0&&r.ref.length>=(ja?25:9);
+  r.why=cut||quit?"cut":r.maybe?"same":r.xs.every(x=>seen.has(x))?"seen":time<0?"skip":!r.heard?(time>0?"voiced":"none"):r.joined?"joined":"";
+  r.free=r.why==="cut"||r.why==="same";
+  r.diff=r.heard&&!r.free&&r.why!=="joined"?(ja?diffJA(r):diffEN(r)):[];
+  if(!r.why)r.why=r.diff.length?"diff":"other"}
+ const c={rows,ref:W.map(w=>w.r.length),place,dict:ja||!!CMU,exact:0};c.exact=n?Math.round(ok.filter(Boolean).length/n*100):0;return rescore(c)}
+function rescore(c){const s=c.ref.map(()=>1),skip=new Set(),left=new Set();for(const r of c.rows)for(const x of r.xs){s[x]=r.same?1:r.s;if(r.free&&!r.same)skip.add(x);if(r.why==="skip")left.add(x)}
+ let a=0,b=0;c.ref.forEach((w,x)=>{if(!skip.has(x)){a+=w*s[x];b+=w}});c.score=b?Math.round(a/b*100):null;
+ c.speed=null;if(c.place){const g=[[0,0],[0,0]];c.ref.forEach((w,x)=>{if(!w||skip.has(x)||left.has(x))return;const q=g[c.place.at[x].rel>=FAST?0:1];q[1]+=w;if(s[x]===1)q[0]+=w});const min=lang==="ja"?25:9;if(g[0][1]>=min&&g[1][1]>=min){const v=g.map(q=>Math.round(q[0]/q[1]*100));if(Math.abs(v[0]-v[1])>=8)c.speed=v}}
+ return c}
+
+const FAST=1.2; // how much quicker than the reader's own average counts as fast; below this the estimate is too rough
+// Where each word sits in the recording. The stretches of voice between gaps are shared out among the words by their expected length,
+// with gaps preferred at pause marks and commas. Good to roughly half a word inside a stretch; never shown as exact.
+function sizeOf(w,toks){if(lang==="ja")return toks.reduce((a,c)=>a+(/[ゃゅょぁぃぅぇぉ]/.test(c)?0:/[ぁ-ゖー]/.test(c)?1:/\p{Script=Han}/u.test(c)?1.8:2.2),0);
+ return toks.reduce((a,t)=>{const p=prons(t)[0];if(p)return a+p.reduce((s,q)=>s+(isV(q)?/1/.test(q)?1.5:.9:.7),0);const syl=Math.max(1,(t.replace(/e$/,"").match(/[aeiouy]+/g)||[]).length);return a+syl*1.2+(t.length-syl)*.5},0)}
+function placeWords(a,ref,W,quiet){const base=W.map((w,x)=>sizeOf(words[x],w.r.map(i=>ref[i].p)));const st=[];let s=a.start;for(const[g,h]of a.gaps){st.push([s,g]);s=h}st.push([s,a.end]);
+ const ch=st.filter(([x,y])=>y-x>.04);if(!ch.length||a.speak<1)return null;const K=ch.length,n=words.length,S=ch.reduce((t,[x,y])=>t+y-x,0);
+ function run(size){const C=new Float64Array(n+1);for(let i=0;i<n;i++)C[i+1]=C[i]+size[i];let per=S/C[n],best=null;const miss=new Float64Array(n+1);for(let i=0;i<n;i++)miss[i+1]=miss[i]+(size[i]?words[i].p===2?1.4:words[i].p?.3:0:0);
+  for(let round=0;round<3;round++){const D=new Float64Array((K+1)*(n+1)).fill(1e9),B=new Int32Array((K+1)*(n+1));D[0]=0;
+   for(let q=0;q<K;q++){const d=ch[q][1]-ch[q][0],vr=2*(.03+.035/Math.max(d,.2)),gap=q<K-1?ch[q+1][0]-ch[q][1]:0;
+    for(let i=0;i<=n;i++){const v=D[q*(n+1)+i];if(v>=1e9)continue;for(let j=i;j<=n;j++){if(q===K-1&&j<n)continue;const len=(C[j]-C[i])*per;if(len>d*2.6+1&&j>i+1&&q<K-1)break;
+      let c=j>i?Math.min(Math.log(Math.max(len,.05)/d)**2/vr,9)+miss[j-1]-miss[i]:1.5+d*8;if(q<K-1&&j>0&&j<n&&j>i)c+=words[j-1].p===2?0:words[j-1].p===1?.15:gap>.3?3.2:2.2;
+      const t=v+c,o=(q+1)*(n+1)+j;if(t<D[o]){D[o]=t;B[o]=i}}}}
+   const cutAt=[n];for(let q=K,j=n;q>0;q--){j=B[q*(n+1)+j];cutAt.unshift(j)}best={cost:D[K*(n+1)+n],cutAt,C};
+   const rs=[];for(let q=0;q<K;q++){const w=C[cutAt[q+1]]-C[cutAt[q]],d=ch[q][1]-ch[q][0];if(w>0&&d>.4)rs.push([d/w,d])}if(!rs.length)break;rs.sort((x,y)=>x[0]-y[0]);let h=rs.reduce((t,r)=>t+r[1],0)/2,nx=per;for(const r of rs){h-=r[1];if(h<=0){nx=r[0];break}}if(Math.abs(nx-per)<per*.01)break;per=nx}
+  best.per=per;return best}
+ let main=run(base);const size=xs=>xs.reduce((t,x)=>t+base[x],0),room=new Map(),out=new Set();
+ // is there room in the recording for words that weren't heard? -1 no, 1 yes, 0 can't tell
+ for(const xs of quiet){if(size(xs)<(lang==="ja"?6:5))continue;const alt=run(base.map((v,x)=>xs.includes(x)||out.has(x)?0:v)),d=main.cost-alt.cost;room.set(xs[0],[d,d>1?-1:d<-1?1:0]);if(d>1){main=alt;xs.forEach(x=>out.add(x))}}
+ const{cutAt,C}=main,at=[];
+ // speed of each stretch against the reader's own average; short stretches borrow from the next ones
+ const avg=S/C[n];for(let q=0;q<K;q++){let lo=q,hi=q,d=ch[q][1]-ch[q][0],w=C[cutAt[q+1]]-C[cutAt[q]];while(d<.8&&(lo>0||hi<K-1)){if(hi<K-1){hi++;d+=ch[hi][1]-ch[hi][0];w+=C[cutAt[hi+1]]-C[cutAt[hi]]}else{lo--;d+=ch[lo][1]-ch[lo][0];w+=C[cutAt[lo+1]]-C[cutAt[lo]]}}
+  const rel=w*avg/d,own=C[cutAt[q+1]]-C[cutAt[q]]||1;for(let x=cutAt[q];x<cutAt[q+1];x++)at[x]={t0:ch[q][0]+(C[x]-C[cutAt[q]])/own*(ch[q][1]-ch[q][0]),t1:ch[q][0]+(C[x+1]-C[cutAt[q]])/own*(ch[q][1]-ch[q][0]),rel}}
+ return{at,room}}
+function levelOf(a,t0,t1){const v=[];for(let f=Math.floor(t0/a.hop);f<=t1/a.hop&&f<a.rms.length;f++)if(a.rms[f]>=a.thr)v.push(a.rms[f]);if(v.length<4)return null;v.sort((x,y)=>x-y);return 20*Math.log10(v[v.length>>1])}
+
+// which sounds differ
+const PH={AA:"ah (hot)",AE:"a (cat)",AH:"uh (cup)",AO:"aw (saw)",AW:"ow (now)",AY:"i (time)",EH:"e (bed)",ER:"er (her)",EY:"ay (day)",IH:"i (sit)",IY:"ee (see)",OW:"oh (go)",OY:"oy (boy)",UH:"oo (book)",UW:"oo (food)",TH:"th (think)",DH:"th (this)",SH:"sh",ZH:"zh (vision)",CH:"ch",JH:"j",HH:"h",NG:"ng (sing)",Y:"y"};
+const phName=p=>PH[bare(p)]||bare(p).toLowerCase();
+const TIP={TH:"Put the tip of your tongue lightly between your teeth and let the air through.",DH:"Put the tip of your tongue lightly between your teeth and add your voice.",R:"Pull the tongue back and don't let it touch anything. Round your lips a little.",L:"Press the tongue tip behind your top teeth and hold it for a moment.",V:"Rest your top teeth on your lower lip and buzz.",B:"Close both lips fully, then open.",F:"Rest your top teeth on your lower lip and blow.",W:"Start with tightly rounded lips, then open.",S:"Keep the tongue behind the teeth and hiss, without rounding your lips.",SH:"Round your lips and pull the tongue back a little.",Z:"Make an S and add your voice.",HH:"Just breathe out, with the lips relaxed.",NG:"End with the back of the tongue up. Don't add a hard G.",N:"Finish with the tongue tip behind your top teeth.",M:"Finish with your lips closed.",JH:"Start from a D position, with your voice on.",CH:"Start from a T position, then release into SH.",ZH:"Make SH and add your voice.",
+ AE:"Open your mouth wide and spread your lips, between \"e\" and \"ah\".",AH:"Short and relaxed, with the mouth barely open.",AA:"Drop your jaw and keep it open.",AO:"Round your lips and drop your jaw.",IH:"Short and relaxed, closer to \"e\" than to \"ee\".",IY:"Smile and hold it long.",UH:"Short, with the lips only slightly rounded.",UW:"Round your lips tightly and hold it long.",ER:"One long r-colored sound. The tongue touches nothing.",EY:"Glide from \"e\" to \"ee\".",OW:"Glide from \"o\" to \"oo\", closing your lips.",EH:"Open your mouth a little more than for \"i\".",AW:"Start wide open and finish with round lips.",AY:"Start wide open and glide up to \"ee\"."};
+function diffEN(r){const A=phoneRun(r.ref),B=phoneRun(r.h);if(!A||!B||r.ref.length>3)return[];let best=null;for(const x of A)for(const y of B){const m=align(x,y,phCost,.8);if(!best||m.d<best.d)best={...m,x,y}}
+ if(1-best.d/Math.max(best.x.length,best.y.length)<.4)return[];const{to,x,y}=best,out=[],end=x.length-1,hit=new Set(to),l=T.en;
+ x.forEach((p,i)=>{if(to[i]<0)out.push({m:i===end&&!isV(p)?l.dEnd(phName(p)):l.dDel(phName(p)),tip:i===end&&/^[TDKPGBSZ]$/.test(bare(p))?"Finish the word: make the last consonant, and link it to the next word if that starts with a vowel.":TIP[bare(p)],w:isV(p)&&/0/.test(p)?1:3});
+  // a T between vowels is a quick D in American English, so that one is no miss
+  else if(bare(p)!==bare(y[to[i]])&&!(bare(p)==="T"&&bare(y[to[i]])==="D"&&i&&/0/.test(x[i+1]||"")))out.push({m:l.dSub(phName(p),phName(y[to[i]])),tip:TIP[bare(p)],w:isV(p)&&/0/.test(p)?1:isV(p)?2:4})});
+ y.forEach((p,j)=>{if(!hit.has(j))out.push({m:l.dIns(phName(p)),tip:isV(p)?"Stop the consonant cleanly, with no vowel after it.":"",w:2})});
+ return out.sort((a,b)=>b.w-a.w).slice(0,2)}
+const VOICED="かがきぎくぐけげこごさざしじすずせぜそぞただちぢつづてでとどはばひびふぶへべほぼ";
+function diffJA(r){const H=normJA(r.heard),R=r.full||r.ref,l=T.ja,kanaOnly=x=>x.every(c=>/[ぁ-ゖー]/.test(c)),{to}=align(R,H,(a,b)=>a===b?0:.95,.5),out=[];
+ R.forEach((c,i)=>{const h=to[i]<0?"":H[to[i]];if(c===h||!/[ぁ-ゖー]/.test(c)||h&&!/[ぁ-ゖー]/.test(h))return;const v=VOICED.indexOf(c)>>1,word=words[r.xs[0]].t.replace(PUNC,"");
+  const tip=!h&&c==="ー"?l.jLong:c==="っ"?l.jTsu:!h&&c==="ん"?l.jN:/[ゃゅょ]/.test(c)?l.jSmall:h&&VOICED.includes(c)&&VOICED.includes(h)&&v===VOICED.indexOf(h)>>1?l.jVoice:/[らりるれろ]/.test(c)&&h?l.jR:!h&&/[はがをにでともへのや]/.test(c)&&i===R.length-1&&!kanaOnly(R)?l.jPart:"";
+  out.push({m:h?l.dSub(c,h):l.dDel(c),tip,w:tip?2:1})});
+ return out.sort((a,b)=>b.w-a.w).slice(0,2)}
+const SMALL=new Set("a an the of to in on at by for from as is are was were be been it its and or but that than with will has have had his her he she they we you i".split(" "));
+function tipFor(r){const l=L();if(r.free||r.why==="skip")return"";if(r.same||r.diff.some(x=>x.tip))return"";if(r.why==="joined"||lang==="ja")return l.tSlow;
+ if(r.ref.length===1){if(SMALL.has(r.ref[0]))return l.tSmall;const p=prons(r.ref[0])[0];if(p){const v=p.filter(isV);return l.beats(v.length,Math.max(0,v.findIndex(x=>/1/.test(x)))+1)}}
+ return r.ref.every(w=>SMALL.has(w))?l.tSmall:l.tSlow}
+
+// on the page
+function clearMarks(){document.querySelectorAll("#copy [data-x]").forEach(s=>s.classList.remove("miss","maybe"))}
+function drawMarks(){clearMarks();const c=sel>=0&&takes[sel].chk;if(c)c.rows.forEach(r=>{if(!r.same)r.xs.forEach(x=>document.querySelector(`#copy [data-x="${x}"]`)?.classList.add(r.free||r.why==="seen"?"maybe":"miss"))})}
+function drawCheck(){const k=takes[sel],l=L(),c=k.chk,box=$("chk");if(!c){box.innerHTML=SR?`<p class="note">${esc(k.sr.on?(/not-allowed|service/.test(k.sr.err)?l.chkBlocked:l.chkNone):l.chkOff)}</p>`:"";return}
+ const ja=lang==="ja",live=c.rows.filter(r=>!r.same),src=s=>`<small>${esc(l.src[s])}</small>`;
+ const row=(r,i)=>{const b=[];if(r.same);else{if(l.r[r.why])b.push(l.r[r.why].slice().reverse());if(r.diff.length&&r.why!=="same")r.diff.forEach(d=>b.push([d.m,"txt",d===r.diff.find(x=>x.tip)?d.tip:""]));
+  if(ja&&!r.free&&r.heard&&/\p{Script=Han}/u.test(r.heard)&&(r.lost?r.lost.length&&r.ref.some(c=>/\p{Script=Han}/u.test(c)):true)&&r.why!=="joined"&&r.why!=="seen")b.push(l.r.homo.slice().reverse());
+  if(!r.free&&r.rel>=FAST)b.push([l.fast(Math.round((r.rel-1)*20)*5),"rec"]);if(!r.free&&r.quiet)b.push([l.quiet,"rec"])}const tip=tipFor(r),n=r.note;
+  return`<li id="chk${i}" class="${r.free||r.why==="seen"?"maybe":""}${r.same?" same":""}"><div class="chead"><b>${esc(r.text)}</b><span>${r.free||r.same?esc(l.skipL):`${Math.round(r.s*100)} ${l.pts}`}</span></div>
+<p class="cheard">${r.heard?`${esc(l.heardAs)} <q>${esc(r.heard)}</q>`:esc(l.nothing)}</p>${b.length?`<ul>${b.map(([m,s,t],j)=>`<li>${esc(m)}${b[j+1]&&b[j+1][1]===s?"":" "+src(s)}${t?`<br><b>${esc(t)}</b>`:""}</li>`).join("")}</ul>`:""}${tip?`<p class="ctip">${esc(tip)}</p>`:""}
+<div class="cplay">${r.t1?`<button type="button" data-me="${i}">${l.playMine}</button>`:""}${r.xs.length<=12?`<button type="button" data-model="${i}">${l.playModel}</button>`:""}</div></li>`};
+ const scroll=$("chkList")?$("chkList").scrollTop:0;
+ box.innerHTML=`<h3>${esc(l.chkH)}</h3><p class="csum">${live.length?esc(l.nBad(live.length)):esc(l.chkOK)}${c.speed?" "+esc(l.fastSum(...c.speed)):""}</p>`+
+  (c.rows.length?`<ol class="clist" id="chkList">${c.rows.map(row).join("")}</ol>`:"")+`<details class="chow"><summary>${esc(l.how)}</summary><p>${esc(l.howT)}${c.dict?"":" "+esc(l.noDict)}</p></details>`;
+ if($("chkList"))$("chkList").scrollTop=scroll}
+$("chk").onclick=e=>{const b=e.target.closest("button");if(!b||sel<0)return;const k=takes[sel];const r=k.chk.rows[+(b.dataset.me??b.dataset.model)];if(b.dataset.me!=null)playSpan(r.t0-.5,r.t1+.5);else sayPhrase(r.text)};
+$("copy").addEventListener("click",e=>{const s=e.target.closest(".miss,.maybe");if(!s||sel<0||!takes[sel].chk)return;const i=takes[sel].chk.rows.findIndex(r=>r.xs.includes(+s.dataset.x));document.getElementById("chk"+i)?.scrollIntoView({behavior:"smooth",block:"center"})});
+let spanTm=0;
+function playSpan(a,b){clearInterval(spanTm);stopModel();session("playback");player.muted=false;player.pause();try{player.currentTime=Math.max(0,a)}catch(e){}
+ player.play().then(()=>{spanTm=setInterval(()=>{if(player.paused||player.currentTime>=b){clearInterval(spanTm);player.pause()}},40)}).catch(e=>{if(e.name!=="AbortError")note(L().playErr)})}
+
+// a few words from the model, slower
+function sayPhrase(x){clearInterval(spanTm);stopModel();player.pause();session("playback");if(!synth)return;const u=new SpeechSynthesisUtterance(x),v=pickVoice();u.lang=L().voice;if(v)u.voice=v;u.rate=.75;utt=u;synth.speak(u)}
 
 // history
 const HK="copyTrainerRec.v1";
@@ -445,7 +701,7 @@ function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);
 function setLang(l){if(l===lang||recording)return;stopGuide();stopModel();lang=l;try{localStorage.setItem("copyTrainer.lang",l)}catch(e){}applyText()}
 $("lEn").onclick=()=>setLang("en");$("lJa").onclick=()=>setLang("ja");
 $("pick").onchange=e=>{curBy[lang]=+e.target.value;keepLast();stopGuide();stopModel();player.pause();takes=[];sel=-1;render();$("resWrap").hidden=true};
-$("pace").onchange=()=>render();
+$("pace").onchange=()=>{render();drawMarks()};
 $("marks").onchange=e=>$("copy").classList.toggle("nomarks",!e.target.checked);
 $("ownBtn").onclick=()=>$("ownDlg").showModal();$("ownCancel").onclick=()=>$("ownDlg").close();
 $("ownForm").onsubmit=e=>{e.preventDefault();const x=$("ownText").value.trim();if(!x)return;const t=$("ownTitle").value.trim()||(lang==="ja"?"自分の原稿":"My copy"),parts=/[|*]|(^|\s)\/\/?(\s|$)/.test(x)?[]:autoParts(x,lang);
