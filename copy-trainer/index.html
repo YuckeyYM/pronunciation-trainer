@@ -97,6 +97,16 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
     <label><span data-t="pace"></span> <select id="pace"></select></label>
     <label id="srWrap" hidden><input type="checkbox" id="srOn"> <span data-t="sr"></span></label>
   </div>
+  <details class="az" id="azBox"><summary>Score the sound itself (Azure, optional)</summary>
+    <p>The speech check compares words. With your own Azure Speech key, a take can also be scored sound by sound. A take goes to Microsoft only when you tap <b>Score the sound</b>. The key is kept in this browser and is sent only to Microsoft.</p>
+    <form id="azForm" autocomplete="off">
+      <label>Region<input id="azRegion" value="japaneast" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+      <label>Key<input id="azKey" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+      <button type="submit">Save on this device</button>
+      <button type="button" id="azForget" hidden>Remove the key</button>
+    </form>
+    <p class="note" id="azMsg" role="status"></p>
+  </details>
   <p class="note"><a id="natLink" href="https://claude.ai/artifact/HDXCd9urxDAVhFTa4Foizm" target="_blank" rel="noopener" data-t="natLink"></a></p>
   <p class="note" id="micNote"></p>
 </section>
@@ -164,11 +174,22 @@ aside h2{font-size:22px;margin-bottom:10px}
 .chow{margin-top:10px;font-size:14px;color:var(--mute)}
 .chow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .chow p{margin:0;max-width:75ch}
+#snd{margin:0 0 22px}
+#snd h3{font-size:19px;margin-bottom:4px}
+#snd .go2{background:var(--red);color:#fff;border-color:var(--red)}
+#snd .figs{margin:10px 0 6px}
+.az{margin-top:10px;font-size:15px}
+.az>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.az p{margin:0 0 10px;max-width:70ch;color:var(--mute)}
+.az form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:end;max-width:640px}
+.az label{display:grid;gap:4px;font-weight:600}
+.az input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
 </style>
 <div class="wrap res" id="resWrap" hidden>
   <div class="card">
     <h2 id="verdict"></h2>
     <div class="figs" id="figs"></div>
+    <div id="snd"></div>
     <div id="chk"></div>
     <h3 style="font-size:19px;margin-bottom:6px" data-t="pitchH"></h3>
     <div class="pitchbox"><canvas id="pitch"></canvas></div>
@@ -245,7 +266,7 @@ en:{title:"Copy reading trainer",sub:"Mark it, hear it, record it, see your pitc
  ab:"Model, then me",playMe:"Play my take",save:"Save take",take:"Take",playHint:"No sound? Turn off silent mode and turn the volume up.",nowModel:"Playing the model…",nowMe:"Playing your take…",noModel:"The model voice didn't start on this device. Playing your take only.",noAudio:"Nothing was recorded. Please record again.",playErr:"Couldn't play your take. Try the play button on the player above.",
  paces:[[140,"140 wpm · easy"],[155,"155 wpm · anchor"],[170,"170 wpm · brisk"]],def:155,tol:15,voice:"en-US",
  sampleN:"Sample copy written for practice — not real news.",ownN:"Your own copy.",mine:"yours",
- micNote:"Tap Record, allow the microphone, read the copy, then tap Stop. Recordings stay on this device.",micNo:"This browser can't record. Open the page in Safari or Chrome over https.",micDenied:"Microphone access was blocked. Allow it in your browser settings and try again.",
+ micNote:"Tap Record, allow the microphone, read the copy, then tap Stop. Recordings stay on this device, unless you tap Score the sound, which sends that take to Microsoft.",micNo:"This browser can't record. Open the page in Safari or Chrome over https.",micDenied:"Microphone access was blocked. Allow it in your browser settings and try again.",
  vGood:"Right in the anchor zone",vWords:"Good pace — now clean up the words",vFast:"A little fast — let the pauses breathe",vSlow:"A little slow — keep the energy moving",
  range:"pitch range, semitones",rangeHint:["sounds flat — use more melody","good movement","very lively"],pauses:"pauses longer than 0.3 s",acc:"words heard as written",time:"speaking time",heard:"Heard:",
  empty:"No reads yet. Your last 20 are kept in this browser.",
@@ -292,7 +313,7 @@ function applyText(){const t=L();document.documentElement.lang=lang;
  $("tips").innerHTML=t.tips.map(([h,p])=>`<li><b>${h}</b>${p}</li>`).join("");
  $("recBtn").textContent=recording?t.stopRec:t.rec;$("guideBtn").textContent=t.guide;$("listenBtn").textContent=t.listen;
  $("micNote").textContent=canRec()?t.micNote:t.micNo;
- $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;player.pause();takes=[];sel=-1;fillPick();render();drawHist();fillVoices()}
+ $("copy").classList.toggle("ja",lang==="ja");$("resWrap").hidden=true;player.pause();takes=[];sel=-1;fillPick();render();drawHist();fillVoices();azShow()}
 function render(){const c=cc(),toks=parse(c.x),sp=lang==="ja"?"":" ";units=[];setWords(toks);let h="",wx=0;const inner=t=>lang==="ja"?jaWords(t).map(g=>`<span data-x="${wx++}">${esc(g)}</span>`).join(""):esc(t);
  toks.forEach(t=>{if(t.p)h+=`<span class="p">${t.p===2?"//":"/"}</span>${sp}`;else{h+=`<span class="w${t.s?" s":""}" data-i="${units.length}"${lang==="ja"?"":` data-x="${wx++}"`}>${inner(t.w)}</span>${sp}`;units.push(t.w)}});
  $("copy").innerHTML=h;$("ctitle").textContent=c.t;const n=count();$("cwords").textContent=`${n} ${L().unit}`;
@@ -441,7 +462,7 @@ function showTake(stay){const k=takes[sel],t=L(),tgt=+$("pace").value,a=k.a;
  const rg=a?a.range:0,ri=rg<5?0:rg<12?1:2;
  $("figs").innerHTML=`<div class="fig ${ok?"good":"bad"}"><b>${k.rate}</b><span>${t.rateLong} · ${t.target} ${tgt}</span></div>`+
   (a&&a.med?`<div class="fig ${ri===0?"bad":"good"}"><b>${rg}</b><span>${t.range} · ${t.rangeHint[ri]}</span></div><div class="fig"><b>${a.pauses.length}</b><span>${t.pauses}</span></div>`:"")+
-  `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.chk&&k.chk.score!=null?`<div class="fig ${k.chk.score>=95?"good":k.chk.score<85?"bad":""}"><b>${k.chk.score}${lang==="ja"?t.pts:""}</b><span>${t.score}${lang==="ja"?"":" out of 100"} · ${t.exact} ${k.cmp.acc}%</span></div>`:"");drawCheck();
+  `<div class="fig"><b>${fmt(k.dur)}</b><span>${t.time}</span></div>`+(k.chk&&k.chk.score!=null?`<div class="fig ${k.chk.score>=95?"good":k.chk.score<85?"bad":""}"><b>${k.chk.score}${lang==="ja"?t.pts:""}</b><span>${t.score}${lang==="ja"?"":" out of 100"} · ${t.exact} ${k.cmp.acc}%</span></div>`:"");drawSound();drawCheck();
  $("heard").innerHTML=k.said?`${t.heard} <q>${esc(k.said)}</q>`:"";
  const sv=$("saveTake");sv.href=k.url;sv.download=`copy-take-${k.n}.${k.ext}`;
  if(!stay){player.pause();player.src=k.url;note(k.blob.size?"":t.noAudio)}
@@ -668,7 +689,7 @@ function tipFor(r){const l=L();if(r.free||r.why==="skip")return"";if(r.same||r.d
 
 // on the page
 function clearMarks(){document.querySelectorAll("#copy [data-x]").forEach(s=>s.classList.remove("miss","maybe"))}
-function drawMarks(){clearMarks();const c=sel>=0&&takes[sel].chk;if(c)c.rows.forEach(r=>{if(!r.same)r.xs.forEach(x=>document.querySelector(`#copy [data-x="${x}"]`)?.classList.add(r.free||r.why==="seen"?"maybe":"miss"))})}
+function drawMarks(){clearMarks();const sd=sel>=0&&lang==="en"&&takes[sel].snd;if(sd&&sd.rows){sd.rows.forEach(r=>r.xs.forEach(x=>document.querySelector(`#copy [data-x="${x}"]`)?.classList.add(!r.kind&&r.s>=60?"maybe":"miss")));return}const c=sel>=0&&takes[sel].chk;if(c)c.rows.forEach(r=>{if(!r.same)r.xs.forEach(x=>document.querySelector(`#copy [data-x="${x}"]`)?.classList.add(r.free||r.why==="seen"?"maybe":"miss"))})}
 function drawCheck(){const k=takes[sel],l=L(),c=k.chk,box=$("chk");if(!c){box.innerHTML=SR?`<p class="note">${esc(k.sr.on?(/not-allowed|service/.test(k.sr.err)?l.chkBlocked:l.chkNone):l.chkOff)}</p>`:"";return}
  const ja=lang==="ja",live=c.rows.filter(r=>!r.same),src=s=>`<small>${esc(l.src[s])}</small>`;
  const row=(r,i)=>{const b=[];if(r.same);else{if(l.r[r.why])b.push(l.r[r.why].slice().reverse());if(r.diff.length&&r.why!=="same")r.diff.forEach(d=>b.push([d.m,"txt",d===r.diff.find(x=>x.tip)?d.tip:""]));
@@ -682,13 +703,107 @@ function drawCheck(){const k=takes[sel],l=L(),c=k.chk,box=$("chk");if(!c){box.in
   (c.rows.length?`<ol class="clist" id="chkList">${c.rows.map(row).join("")}</ol>`:"")+`<details class="chow"><summary>${esc(l.how)}</summary><p>${esc(l.howT)}${c.dict?"":" "+esc(l.noDict)}</p></details>`;
  if($("chkList"))$("chkList").scrollTop=scroll}
 $("chk").onclick=e=>{const b=e.target.closest("button");if(!b||sel<0)return;const k=takes[sel];const r=k.chk.rows[+(b.dataset.me??b.dataset.model)];if(b.dataset.me!=null)playSpan(r.t0-.5,r.t1+.5);else sayPhrase(r.text)};
-$("copy").addEventListener("click",e=>{const s=e.target.closest(".miss,.maybe");if(!s||sel<0||!takes[sel].chk)return;const i=takes[sel].chk.rows.findIndex(r=>r.xs.includes(+s.dataset.x));document.getElementById("chk"+i)?.scrollIntoView({behavior:"smooth",block:"center"})});
+$("copy").addEventListener("click",e=>{const s=e.target.closest(".miss,.maybe");if(!s||sel<0)return;const sd=takes[sel].snd;if(sd&&sd.rows){const i=sd.rows.findIndex(r=>r.xs.includes(+s.dataset.x));document.getElementById("snd"+i)?.scrollIntoView({behavior:"smooth",block:"center"});return}if(!takes[sel].chk)return;const i=takes[sel].chk.rows.findIndex(r=>r.xs.includes(+s.dataset.x));document.getElementById("chk"+i)?.scrollIntoView({behavior:"smooth",block:"center"})});
 let spanTm=0;
 function playSpan(a,b){clearInterval(spanTm);stopModel();session("playback");player.muted=false;player.pause();try{player.currentTime=Math.max(0,a)}catch(e){}
  player.play().then(()=>{spanTm=setInterval(()=>{if(player.paused||player.currentTime>=b){clearInterval(spanTm);player.pause()}},40)}).catch(e=>{if(e.name!=="AbortError")note(L().playErr)})}
 
 // a few words from the model, slower
 function sayPhrase(x){clearInterval(spanTm);stopModel();player.pause();session("playback");if(!synth)return;const u=new SpeechSynthesisUtterance(x),v=pickVoice();u.lang=L().voice;if(v)u.voice=v;u.rate=.75;utt=u;synth.speak(u)}
+
+// sound check (English only): one take is sent to the reader's own Azure Speech resource, which scores every sound in it.
+// Nothing is sent until the button is tapped. The key stays in this browser's storage and goes only to Microsoft.
+const AZ="copyTrainer.azure.v1",AZUSE="copyTrainer.azureUse.v1",AZFREE=300;
+const S_EN={h:"The sound itself",go:"Score the sound",again:"Score it again",send:"Sends this take to Microsoft Azure.",
+ used:m=>`About ${m} of ${AZFREE} free minutes used this month, counted on this device.`,
+ noKey:"To score the sound itself, add your Azure key below the Record button.",open:"Add the key",busy:p=>`Microsoft is listening to your take… ${p}%`,
+ acc:"sound accuracy",flu:"smoothness",com:"words read",pts:"out of 100",ok:"Every word sounded clear.",
+ sum:n=>`${n} ${n===1?"place":"places"} to work on. The colors in the copy now follow this score: red is under 60 or not read, yellow is 60 to 79.`,
+ skip:"This wasn't heard in the recording.",as:x=>`This was heard as “${x}”.`,near:(a,b)=>`${a} sounded closer to ${b}.`,dull:a=>`${a} wasn't clear.`,last:a=>`the last sound, ${a},`,whole:"The word as a whole was a little unclear.",extra:x=>`Extra words heard: ${x}.`,
+ how:"Scored by Azure's pronunciation assessment against an American English model. 100 means close to a native speaker. A strong accent, noise or a bad microphone can also lower it.",
+ saved:"The key is saved on this device.",gone:"The key was removed from this device.",bad:"That doesn't look like a key. Copy KEY 1 from the resource's Keys and Endpoint page.",badReg:"Type the region as one word, such as japaneast.",noStore:"This browser didn't let the page save the key.",
+ eAuth:"Azure didn't accept the connection. Check the key and the region, then your internet connection.",eQuota:"Azure says the quota is used up. On the free plan it opens again next month.",eMany:"Azure is still busy with another take. Wait a little and try again.",eLoad:"Azure's speech library didn't load. Check your connection and try again.",eNone:"Azure didn't hear any words in this take. Record it again, closer to the microphone.",eAudio:"This take's audio couldn't be read. Record it again.",eOther:"The score didn't come back. Try again."};
+const store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return null}};
+const azCred=()=>{const c=store(AZ);return c&&typeof c.key==="string"&&/^[a-z0-9]+$/.test(c.region||"")?c:null};
+const monthNow=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)};
+const azUsed=()=>{const u=store(AZUSE);return u&&u.m===monthNow()&&u.s>0?u.s:0};
+function azShow(msg){const c=azCred();$("azForget").hidden=!c;if(c)$("azRegion").value=c.region;$("azKey").value="";$("azKey").placeholder=c?"saved":"";$("azMsg").textContent=msg||(c?S_EN.saved:"");$("azBox").hidden=lang!=="en"}
+$("azForm").onsubmit=e=>{e.preventDefault();const region=$("azRegion").value.toLowerCase().replace(/[\s_-]/g,""),key=$("azKey").value.trim();
+ if(!/^[a-z]+[a-z0-9]*$/.test(region)){$("azMsg").textContent=S_EN.badReg;return}
+ if(!/^[A-Za-z0-9]{24,200}$/.test(key)){$("azMsg").textContent=S_EN.bad;return}
+ const ok=store(AZ,{region,key});azShow(ok?"":S_EN.noStore);if(sel>=0)drawSound()};
+$("azForget").onclick=()=>{store(AZ,null);azShow(S_EN.gone);if(sel>=0)drawSound()};
+
+let azLib=null;
+const loadAzure=()=>window.SpeechSDK?Promise.resolve():azLib||(azLib=new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1.53.0/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js";
+ s.integrity="sha384-YG0CfpDhvvBF6YvDNHgeAPtRBdnkEnbLtXyPhAfT+dB7uCoCZgcIruOnhmQhJQqv";s.crossOrigin="anonymous";s.onload=()=>window.SpeechSDK?res():rej();s.onerror=rej;document.head.append(s)}).catch(()=>{azLib=null;throw Error("eLoad")}));
+// the take as 16 kHz mono, the form Azure takes
+async function pcm16(blob){const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();let au;
+ try{au=await new Promise((res,rej)=>blob.arrayBuffer().then(b=>{const p=ac.decodeAudioData(b,res,rej);if(p&&p.then)p.then(res,rej)},rej))}finally{ac.close&&ac.close()}
+ const off=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,Math.max(1,Math.ceil(au.duration*16000)),16000),src=off.createBufferSource();src.buffer=au;src.connect(off.destination);src.start(0);
+ const r=await new Promise(res=>{off.oncomplete=e=>res(e.renderedBuffer);const p=off.startRendering();if(p&&p.then)p.then(res)}),x=r.getChannelData(0),o=new Int16Array(x.length);
+ for(let i=0;i<x.length;i++)o[i]=Math.max(-1,Math.min(1,x[i]))*32767;return o}
+function askAzure(pcm,c,text,tick){return new Promise((res,rej)=>{const S=window.SpeechSDK,out=[],secs=pcm.length/16000;let over=false,rec=null;
+ S.Recognizer.enableTelemetry(false);
+ const cfg=S.SpeechConfig.fromSubscription(c.key,c.region);cfg.speechRecognitionLanguage="en-US";
+ const pipe=S.AudioInputStream.createPushStream(S.AudioStreamFormat.getWaveFormatPCM(16000,16,1));pipe.write(pcm.buffer);pipe.close();
+ rec=new S.SpeechRecognizer(cfg,S.AudioConfig.fromStreamInput(pipe));
+ const pa=new S.PronunciationAssessmentConfig(text,S.PronunciationAssessmentGradingSystem.HundredMark,S.PronunciationAssessmentGranularity.Phoneme,false);pa.phonemeAlphabet="SAPI";pa.nbestPhonemeCount=5;pa.applyTo(rec);
+ const end=err=>{if(over)return;over=true;clearTimeout(tm);try{rec.stopContinuousRecognitionAsync(()=>rec.close(),()=>rec.close())}catch(e){}err?rej(Error(err)):res(out)};
+ const tm=setTimeout(()=>end("eOther"),secs*2000+30000);
+ rec.recognizing=(s,e)=>tick(Math.min(99,Math.round((e.result.offset+e.result.duration)/1e7/secs*100)));
+ rec.recognized=(s,e)=>{if(e.result.reason!==S.ResultReason.RecognizedSpeech)return;try{out.push(JSON.parse(e.result.properties.getProperty(S.PropertyId.SpeechServiceResponse_JsonResult)))}catch(x){}};
+ rec.canceled=(s,e)=>{if(e.reason!==S.CancellationReason.Error)return end();const C=S.CancellationErrorCode,d=e.errorDetails||"";
+  end(/quota/i.test(d)||e.errorCode===C.Forbidden?"eQuota":e.errorCode===C.TooManyRequests?"eMany":e.errorCode===C.AuthenticationFailure||e.errorCode===C.ConnectionFailure?"eAuth":"eOther")};
+ rec.sessionStopped=()=>end();
+ rec.startContinuousRecognitionAsync(()=>{},()=>end("eAuth"))})}
+
+// Azure's names for sounds, turned into the ones used on this page
+const SAPI={AX:"AH",H:"HH",AXR:"ER",DX:"D"},soundOf=p=>{const q=String(p||"").trim().split(/\s+/)[0].toUpperCase();return SAPI[q]||q};
+const pa=o=>o.PronunciationAssessment||o;
+function judge(phrases){const hyp=[],own=[],ref=[];let fl=0,fd=0;
+ for(const p of phrases){const b=p.NBest&&p.NBest[0];if(!b)continue;const d=p.Duration||1;if(pa(b).FluencyScore!=null){fl+=pa(b).FluencyScore*d;fd+=d}
+  for(const w of b.Words||[]){if(pa(w).ErrorType==="Omission")continue;for(const x of normEN(w.Word)){hyp.push(x);own.push(w)}}}
+ if(!hyp.length)throw Error("eNone");
+ words.forEach((w,x)=>normEN(w.t).forEach(p=>ref.push({p,x})));
+ const{to,ok}=match(ref,hyp),at=words.map((w,x)=>({x,n:0,sum:0,ok:0,ws:[],alt:[]})),hit=new Set();let sum=0,read=0;
+ ref.forEach((r,i)=>{const a=at[r.x],j=to[i];a.n++;if(j<0)return;hit.add(j);
+  if(ok[i]||sameEN([r.p],[hyp[j]])){const s=pa(own[j]).AccuracyScore||0;a.sum+=s;sum+=s;a.ok++;read++;if(!a.ws.includes(own[j]))a.ws.push(own[j])}
+  else if(simEN([r.p],[hyp[j]])>=.4||i&&ok[i-1]&&i+1<ref.length&&ok[i+1]&&to[i+1]-to[i-1]===2){a.alt.push(hyp[j]);if(!a.ws.includes(own[j]))a.ws.push(own[j])}
+  else hit.delete(j)});
+ const rows=[];for(const a of at){if(!a.n)continue;const s=a.sum/a.n;if(a.ok===a.n&&s>=80)continue;const kind=a.ok===a.n?"":a.alt.length?"as":"skip",pr=rows[rows.length-1];
+  if(kind==="skip"&&!a.ws.length&&pr&&pr.kind==="skip"&&pr.xs[pr.xs.length-1]===a.x-1&&!pr.ws.length){pr.xs.push(a.x);continue}
+  rows.push({xs:[a.x],kind,s,ws:a.ws,alt:a.alt.join(" ")})}
+ const t0=w=>w.Offset/1e7,t1=w=>(w.Offset+w.Duration)/1e7;
+ for(const r of rows){const f=r.xs[0],l=r.xs[r.xs.length-1];r.text=words.slice(f,l+1).map(w=>w.t).join(" ").replace(/^["“‘(]+|[,.!?;:"”’)]+$/g,"");
+  if(r.ws.length){r.t0=Math.min(...r.ws.map(t0));r.t1=Math.max(...r.ws.map(t1))}
+  else{const before=at.slice(0,f).reverse().find(a=>a.ws.length),after=at.slice(l+1).find(a=>a.ws.length);r.t0=before?Math.max(...before.ws.map(t1)):0;r.t1=after?Math.min(...after.ws.map(t0)):r.t0+1.5}
+  r.diff=r.kind?[]:faults(r.ws)}
+ return{rows,acc:Math.round(sum/ref.length),flu:fd?Math.round(fl/fd):null,com:Math.round(read/ref.length*100),extra:hyp.filter((h,j)=>!hit.has(j)).slice(0,12)}}
+function faults(ws){const all=[];for(const w of ws){const ph=(w.Phonemes||[]).filter(p=>p.Phoneme);ph.forEach((p,i)=>{const a=pa(p),want=soundOf(p.Phoneme),nb=(a.NBestPhonemes||[])[0],got=nb&&soundOf(nb.Phoneme),s=a.AccuracyScore;
+   if(s==null||s>=80||want==="T"&&got==="D"&&i)return;const name=phName(want),n=i===ph.length-1&&ph.length>1&&!isV(want)?S_EN.last(name):name,m=got&&got!==want&&s<60?S_EN.near(n,phName(got)):S_EN.dull(n);
+   all.push({s,m:m[0].toUpperCase()+m.slice(1),tip:TIP[want]||""})})}
+ all.sort((a,b)=>a.s-b.s);const low=all.filter(f=>f.s<60);return(low.length?low:all.slice(0,1)).slice(0,2)}
+
+async function scoreSound(k){const c=azCred();if(!c||k.snd&&k.snd.busy)return;const old=k.snd&&k.snd.rows?k.snd:null;k.snd={busy:true,p:0};const show=()=>{if(takes[sel]===k&&lang==="en"){drawSound();drawMarks()}};show();
+ try{const text=plain(cc().x),[pcm]=await Promise.all([pcm16(k.blob).catch(()=>{throw Error("eAudio")}),loadAzure()]);if(pcm.length<4000)throw Error("eAudio");
+  const got=await askAzure(pcm,c,text,p=>{if(!k.snd.busy)return;k.snd.p=p;const b=$("sndBusy");if(b&&takes[sel]===k)b.textContent=S_EN.busy(p)});
+  store(AZUSE,{m:monthNow(),s:azUsed()+pcm.length/16000});
+  if(!takes.includes(k))return;k.snd=judge(got)}
+ catch(e){k.snd={...(old||{}),err:S_EN[e&&e.message]||S_EN.eOther}}
+ show()}
+function drawSound(){const box=$("snd"),k=takes[sel],t=S_EN;if(lang!=="en"||!k){box.innerHTML="";return}const s=k.snd||{},key=azCred(),min=Math.ceil(azUsed()/60);
+ if(!key&&!s.rows){box.innerHTML=`<p class="note">${esc(t.noKey)} <button type="button" data-az="open">${esc(t.open)}</button></p>`;return}
+ const fig=(v,l)=>v==null?"":`<div class="fig ${v>=80?"good":v<60?"bad":""}"><b>${v}</b><span>${l}</span></div>`;
+ const row=(r,i)=>`<li id="snd${i}" class="${!r.kind&&r.s>=60?"maybe":""}"><div class="chead"><b>${esc(r.text)}</b><span>${r.kind?"":`${Math.round(r.s)} ${esc(L().pts)}`}</span></div>
+<ul>${r.kind==="skip"?`<li>${esc(t.skip)}</li>`:r.kind==="as"?`<li>${esc(t.as(r.alt))}</li>`:r.diff.length?r.diff.map(d=>`<li>${esc(d.m)}${d.tip?`<br><b>${esc(d.tip)}</b>`:""}</li>`).join(""):`<li>${esc(t.whole)}</li>`}</ul>
+<div class="cplay"><button type="button" data-hear="${i}">${L().playMine}</button>${r.xs.length<=12?`<button type="button" data-say="${i}">${L().playModel}</button>`:""}</div></li>`;
+ box.innerHTML=`<h3>${esc(t.h)}</h3>`+(s.rows?`<div class="figs">${fig(s.acc,`${t.acc} ${t.pts}`)}${fig(s.flu,`${t.flu} ${t.pts}`)}${fig(s.com,`${t.com}, %`)}</div><p class="csum">${esc(s.rows.length?t.sum(s.rows.length):t.ok)}${s.extra.length?" "+esc(t.extra(s.extra.join(", "))):""}</p>${s.rows.length?`<ol class="clist">${s.rows.map(row).join("")}</ol>`:""}<p class="note">${esc(t.how)}</p>`:"")+
+  (s.busy?`<p class="csum" id="sndBusy" role="status">${esc(t.busy(s.p))}</p>`:"")+(s.err?`<p class="csum" role="alert">${esc(s.err)}</p>`:"")+
+  (s.busy||!key?"":`<p class="note"><button type="button" class="${s.rows?"":"go2"}" data-az="go">${esc(s.rows?t.again:t.go)}</button> ${esc(t.send)} ${esc(t.used(min))}</p>`)}
+$("snd").onclick=e=>{const b=e.target.closest("button");if(!b||sel<0)return;const k=takes[sel],d=b.dataset;
+ if(d.az==="go"){scoreSound(k);return}if(d.az==="open"){$("azBox").open=true;$("azBox").scrollIntoView({behavior:"smooth",block:"center"});$("azKey").focus({preventScroll:true});return}
+ const r=k.snd.rows[+(d.hear??d.say)];if(d.hear!=null)playSpan(r.t0-.25,r.t1+.25);else sayPhrase(r.text)};
 
 // history
 const HK="copyTrainerRec.v1";
