@@ -33,7 +33,7 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 </style>
 <header><div class="wrap"><span class="onair">ON AIR</span><h1 data-t="title">Copy reading trainer</h1>
 <div class="lang" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
-<p data-t="sub"></p><p id="ver">Version 1.1 · 2026-12-31</p></div></header>
+<p data-t="sub"></p><p id="ver">Version 1.2 · 2026-12-31</p></div></header>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:20px}
@@ -123,6 +123,12 @@ aside h2{font-size:22px;margin-bottom:10px}
 .tips b{display:block;font-size:16px}
 .tips li{border-left:3px solid var(--red);padding-left:10px}
 .hist{display:grid;gap:8px;font-size:14px}
+#histBox>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none}
+#histBox>summary::-webkit-details-marker{display:none}
+#histBox>summary::after{content:"▾"}#histBox[open]>summary::after{content:"▴"}
+#histBox h2{margin:0}#histBox .hist{margin-top:8px}
+#histDel{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:14px}#histDel p{flex:1 1 100%;margin:0}
+#histDel .yes{background:var(--red);color:#fff;border-color:var(--red)}
 .hrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;border-top:1px solid var(--line);padding-top:8px}
 .hrow small{color:var(--mute);grid-column:1/-1}
 .empty{color:var(--mute);font-size:14px;margin:0}
@@ -130,7 +136,7 @@ aside h2{font-size:22px;margin-bottom:10px}
 <aside>
   <div class="card"><h2 data-t="drillH"></h2><ol class="steps" id="steps"></ol><p class="key" id="key"></p></div>
   <div class="card"><h2 data-t="tipsH"></h2><ul class="tips" id="tips"></ul></div>
-  <div class="card"><h2 data-t="histH"></h2><div class="hist" id="hist"></div></div>
+  <details class="card" id="histBox"><summary><h2><span data-t="histH"></span><span id="histN"></span></h2></summary><div class="hist" id="hist"></div><div id="histDel"></div></details>
 </aside>
 </div>
 
@@ -811,7 +817,11 @@ $("snd").onclick=e=>{const b=e.target.closest("button");if(!b||sel<0)return;cons
 const HK="copyTrainerRec.v1";
 function getHist(){try{return JSON.parse(localStorage.getItem(HK))||[]}catch(e){return[]}}
 function saveHist(r){const h=[r,...getHist()].slice(0,40);try{localStorage.setItem(HK,JSON.stringify(h))}catch(e){}drawHist()}
-function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);
+function drawDel(ask){const j=lang==="ja";$("histDel").innerHTML=!getHist().some(r=>r.lang===lang)?"":ask?`<p role="alert">${j?"日本語の記録をすべて消しますか？元に戻せません。":"Clear all your English reads? This can't be undone."}</p><button type="button" class="yes" data-del="yes">${j?"消す":"Clear"}</button><button type="button" data-del="no">${j?"やめる":"Keep"}</button>`:`<button type="button" data-del="ask">${j?"記録を消す":"Clear reads"}</button>`}
+$("histDel").onclick=e=>{const d=e.target.closest("button")?.dataset.del;if(!d)return;
+ if(d==="yes"){try{localStorage.setItem(HK,JSON.stringify(getHist().filter(r=>r.lang!==lang)))}catch(e){}drawHist();$("histBox").querySelector("summary").focus();return}
+ drawDel(d==="ask");$("histDel").querySelector(d==="ask"?"[data-del=no]":"button").focus()};
+function drawHist(){const h=getHist().filter(r=>r.lang===lang).slice(0,20);$("histN").textContent=h.length?` (${h.length})`:"";drawDel();
  $("hist").innerHTML=h.length?h.map(r=>`<div class="hrow"><span>${esc(r.t)}</span><b>${esc(r.r)} ${esc(r.u)}${r.st!=null?" · "+esc(r.st)+(lang==="ja"?"半音":" st"):""}${r.acc!=null?" · "+esc(r.acc)+"%":""}</b><small>${esc(r.d)}</small></div>`).join(""):`<p class="empty">${L().empty}</p>`}
 
 // controls
