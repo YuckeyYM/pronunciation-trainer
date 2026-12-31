@@ -33,7 +33,7 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
 </style>
 <header><div class="wrap"><span class="onair">ON AIR</span><h1 data-t="title">Copy reading trainer</h1>
 <div class="lang" role="group" aria-label="Language"><button id="lEn" aria-pressed="true">English</button><button id="lJa" aria-pressed="false">日本語</button></div>
-<p data-t="sub"></p><p id="ver">Version 1.2 · 2026-12-31</p></div></header>
+<p data-t="sub"></p><p id="ver">Version 1.3 · 2026-12-31</p></div></header>
 
 <style>
 .main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding-block:20px}
@@ -99,9 +99,9 @@ header p{margin:0;opacity:.92;flex-basis:100%;font-size:15px}
   </div>
   <details class="az" id="azBox"><summary>Score the sound itself (Azure, optional)</summary>
     <p>The speech check compares words. With your own Azure Speech key, a take can also be scored sound by sound. A take goes to Microsoft only when you tap <b>Score the sound</b>. The key is kept in this browser and is sent only to Microsoft.</p>
-    <form id="azForm" autocomplete="off">
+    <form id="azForm" autocomplete="off"><button type="button" id="azPaste">Paste and save the key</button>
       <label>Region<input id="azRegion" value="japaneast" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
-      <label>Key<input id="azKey" type="password" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></label>
+      <label>Or type the key<textarea id="azKey" rows="1" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off"></textarea></label>
       <button type="submit">Save on this device</button>
       <button type="button" id="azForget" hidden>Remove the key</button>
     </form>
@@ -191,7 +191,8 @@ aside h2{font-size:22px;margin-bottom:10px}
 .az p{margin:0 0 10px;max-width:70ch;color:var(--mute)}
 .az form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:end;max-width:640px}
 .az label{display:grid;gap:4px;font-weight:600}
-.az input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
+#azPaste{grid-column:1/-1;background:var(--red);color:#fff}#azKey{height:44px;resize:none;overflow:hidden;white-space:nowrap;line-height:42px;-webkit-text-security:disc}
+.az input,#azKey{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 10px}
 </style>
 <div class="wrap res" id="resWrap" hidden>
   <div class="card">
@@ -740,6 +741,8 @@ $("azForm").onsubmit=e=>{e.preventDefault();const region=$("azRegion").value.toL
  if(!/^[a-z]+[a-z0-9]*$/.test(region)){$("azMsg").textContent=S_EN.badReg;return}
  if(!/^[A-Za-z0-9]{24,200}$/.test(key)){$("azMsg").textContent=S_EN.bad;return}
  const ok=store(AZ,{region,key});azShow(ok?"":S_EN.noStore);if(sel>=0)drawSound()};
+$("azKey").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("azForm").requestSubmit()}};
+$("azPaste").onclick=async()=>{try{$("azKey").value=await navigator.clipboard.readText()}catch(e){$("azMsg").textContent="Couldn't read the copied key. Copy it again, then tap Allow or Paste when asked.";return}$("azForm").requestSubmit();$("azKey").value=""};
 $("azForget").onclick=()=>{store(AZ,null);azShow(S_EN.gone);if(sel>=0)drawSound()};
 
 let azLib=null;
@@ -810,7 +813,7 @@ function drawSound(){const box=$("snd"),k=takes[sel],t=S_EN;if(lang!=="en"||!k){
   (s.busy?`<p class="csum" id="sndBusy" role="status">${esc(t.busy(s.p))}</p>`:"")+(s.err?`<p class="csum" role="alert">${esc(s.err)}</p>`:"")+
   (s.busy||!key?"":`<p class="note"><button type="button" class="${s.rows?"":"go2"}" data-az="go">${esc(s.rows?t.again:t.go)}</button> ${esc(t.send)} ${esc(t.used(min))}</p>`)}
 $("snd").onclick=e=>{const b=e.target.closest("button");if(!b||sel<0)return;const k=takes[sel],d=b.dataset;
- if(d.az==="go"){scoreSound(k);return}if(d.az==="open"){$("azBox").open=true;$("azBox").scrollIntoView({behavior:"smooth",block:"center"});$("azKey").focus({preventScroll:true});return}
+ if(d.az==="go"){scoreSound(k);return}if(d.az==="open"){$("azBox").open=true;$("azBox").scrollIntoView({behavior:"smooth",block:"center"});$("azPaste").focus({preventScroll:true});return}
  const r=k.snd.rows[+(d.hear??d.say)];if(d.hear!=null)playSpan(r.t0-.25,r.t1+.25);else sayPhrase(r.text)};
 
 // history
